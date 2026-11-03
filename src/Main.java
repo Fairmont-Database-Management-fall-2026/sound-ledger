@@ -14,6 +14,11 @@ import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.collections.ObservableList;
+import javafx.collections.FXCollections;
 
 public class Main extends Application {
 
@@ -24,6 +29,13 @@ public class Main extends Application {
     private static Scene playlistsScene;
     private static Scene adminScene;
     private static Scene logoutScene;
+
+    private static ObservableList<Song> songsList = FXCollections.observableArrayList(
+        new Song("Song 1", "Artist 1", "Genre 1", "2020", "http://example.com/song1"), // Sample data
+        new Song("Song 2", "Artist 2", "Genre 2", "2021", "http://example.com/song2"),
+        new Song("Song 3", "Artist 3", "Genre 3", "2022", "http://example.com/song3")
+    );
+
 
     public static void main(String[] args) {
         launch(args);
@@ -44,11 +56,11 @@ public class Main extends Application {
 
         //Displays the login page
         scene = new Scene(loginPage, 350, 300);
-        browseScene = new Scene(browseCollection, 350, 300);
-        userInfoScene = new Scene(userInfo, 350, 300);
-        playlistsScene = new Scene(playlists, 350, 300);
-        adminScene = new Scene(adminPage, 350, 300);
-        logoutScene = new Scene(logoutPage, 350, 300);
+        browseScene = new Scene(browseCollection, 650, 600);
+        userInfoScene = new Scene(userInfo, 650, 600);
+        playlistsScene = new Scene(playlists, 650, 600);
+        adminScene = new Scene(adminPage, 650, 600);
+        logoutScene = new Scene(logoutPage, 650, 600);
 
         primaryStage.setScene(scene);
         primaryStage.show();
@@ -153,13 +165,56 @@ public class Main extends Application {
         browsePage.setPadding(new Insets(20));
 
         Label browseLabel = new Label("Browse Collection");
-        browsePage.getChildren().add(browseLabel);
+        browseLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
 
-        // Implement logic for browsing the collection here
+        Label searchLabel = new Label("Search"); // Search bar - needs database implementation
+        searchLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
+        TextField searchField = new TextField();
+        searchField.setPromptText("Enter your search term");
+        ComboBox<String> searchCategoryComboBox = new ComboBox<>();
+        searchCategoryComboBox.getItems().addAll("Title", "Artist", "Genre", "Release Date");
+        searchCategoryComboBox.setPromptText("Select category");
+        Button searchButton = new Button("Search"); // Need to implement actual button working
+
+        TableView<Song> table = new TableView(); // Table for search results - need database implementation
+        TableColumn<Song, String> songTitleColumn = new TableColumn("Song Title");
+        TableColumn<Song, String> artistColumn = new TableColumn("Artist");
+        TableColumn<Song, String> genreColumn = new TableColumn("Genre");
+        TableColumn<Song, String> releaseDateColumn = new TableColumn("Release Date");
+        TableColumn<Song, String> hyperLinkColumn = new TableColumn("Hyperlink");
+
+        songTitleColumn.setMinWidth(150);
+        artistColumn.setMinWidth(150);
+        genreColumn.setMinWidth(100);
+        releaseDateColumn.setMinWidth(100);
+        hyperLinkColumn.setMinWidth(200);
+
+        songTitleColumn.setCellValueFactory(
+            new PropertyValueFactory<Song, String>("title")
+        );
+        artistColumn.setCellValueFactory(
+            new PropertyValueFactory<Song, String>("artist")
+        );
+        genreColumn.setCellValueFactory(
+            new PropertyValueFactory<Song, String>("genre")
+        );
+        releaseDateColumn.setCellValueFactory(
+            new PropertyValueFactory<Song, String>("releaseDate")
+        );
+        hyperLinkColumn.setCellValueFactory(
+            new PropertyValueFactory<Song, String>("hyperLink")
+        );
+
+        
+        table.setItems(songsList);
+        table.getColumns().addAll(songTitleColumn, artistColumn, genreColumn, releaseDateColumn, hyperLinkColumn);
+
+
 
         Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
         ComboBox<String> dropDownMenu = createNavigationDropDown();
-        browsePage.getChildren().addAll(navigationLabel, dropDownMenu);
+        
+        browsePage.getChildren().addAll(browseLabel, searchLabel, searchField, searchCategoryComboBox, searchButton, table, navigationLabel, dropDownMenu);
 
 
         return browsePage;
@@ -173,6 +228,7 @@ public class Main extends Application {
         userInfoPage.setPadding(new Insets(20));
 
         Label userInfoLabel = new Label("User Information");
+        userInfoLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
         userInfoPage.getChildren().add(userInfoLabel);
 
         // Implement logic for displaying user information here
@@ -192,6 +248,7 @@ public class Main extends Application {
         playlistsPage.setPadding(new Insets(20));
 
         Label playlistsLabel = new Label("Playlists");
+        playlistsLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
         playlistsPage.getChildren().add(playlistsLabel);
 
         // Implement logic for displaying playlists here
@@ -211,6 +268,7 @@ public class Main extends Application {
         adminPage.setPadding(new Insets(20));
 
         Label adminLabel = new Label("Admin Panel");
+        adminLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
         adminPage.getChildren().add(adminLabel);
 
         // Implement logic for the admin panel here
@@ -230,6 +288,7 @@ public class Main extends Application {
         logoutPage.setPadding(new Insets(20));
 
         Label logoutLabel = new Label("Logout");
+        logoutLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
         logoutPage.getChildren().add(logoutLabel);
 
         // Implement logic for logging out here
