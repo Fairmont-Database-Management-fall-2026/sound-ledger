@@ -30,11 +30,8 @@ public class Main extends Application {
     private static Scene adminScene;
     private static Scene logoutScene;
 
-    private static ObservableList<Song> songsList = FXCollections.observableArrayList(
-        new Song("Song 1", "Artist 1", "Genre 1", "2020", "http://example.com/song1"), // Sample data
-        new Song("Song 2", "Artist 2", "Genre 2", "2021", "http://example.com/song2"),
-        new Song("Song 3", "Artist 3", "Genre 3", "2022", "http://example.com/song3")
-    );
+    // gets filled in from the database once the browse page loads
+    private static ObservableList<Song> songsList = FXCollections.observableArrayList();
 
 
     public static void main(String[] args) {
@@ -146,14 +143,23 @@ public class Main extends Application {
         if (username.isEmpty() || password.isEmpty()) {
 
             messageLabel.setText("Please enter both fields.");
+            return;
+        }
 
+        String role;
+        try {
+            role = UserRepository.authenticate(username, password);
+        } catch (Exception e) {
+            messageLabel.setText("Couldn't reach the database: " + e.getMessage());
+            return;
+        }
+
+        if (role == null) {
+            messageLabel.setText("Incorrect username or password.");
+        } else if (role.equals("admin")) {
+            primaryStage.setScene(adminScene);
         } else {
-
             primaryStage.setScene(browseScene);
-
-            //Credential verification will go here
-            //Check username and password against the database
-            //Determine whether the user is a member or administrator
         }
     }
 
@@ -167,16 +173,30 @@ public class Main extends Application {
         Label browseLabel = new Label("Browse Collection");
         browseLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
 
-        Label searchLabel = new Label("Search"); // Search bar - needs database implementation
+        Label searchLabel = new Label("Search");
         searchLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
         TextField searchField = new TextField();
         searchField.setPromptText("Enter your search term");
         ComboBox<String> searchCategoryComboBox = new ComboBox<>();
         searchCategoryComboBox.getItems().addAll("Title", "Artist", "Genre", "Release Date");
         searchCategoryComboBox.setPromptText("Select category");
-        Button searchButton = new Button("Search"); // Need to implement actual button working
+        searchCategoryComboBox.setValue("Title");
 
-        TableView<Song> table = new TableView(); // Table for search results - need database implementation
+        Label dbMessageLabel = new Label();
+
+        Button searchButton = new Button("Search");
+        searchButton.setOnAction(event -> {
+            String term = searchField.getText();
+            String category = searchCategoryComboBox.getValue();
+            try {
+                songsList.setAll(SongRepository.search(term, category));
+                dbMessageLabel.setText("");
+            } catch (Exception e) {
+                dbMessageLabel.setText("Search failed: " + e.getMessage());
+            }
+        });
+
+        TableView<Song> table = new TableView();
         TableColumn<Song, String> songTitleColumn = new TableColumn("Song Title");
         TableColumn<Song, String> artistColumn = new TableColumn("Artist");
         TableColumn<Song, String> genreColumn = new TableColumn("Genre");
@@ -209,12 +229,17 @@ public class Main extends Application {
         table.setItems(songsList);
         table.getColumns().addAll(songTitleColumn, artistColumn, genreColumn, releaseDateColumn, hyperLinkColumn);
 
-
+        // pull the full song list from the DB the first time this page is built
+        try {
+            songsList.setAll(SongRepository.getAllSongs());
+        } catch (Exception e) {
+            dbMessageLabel.setText("Couldn't load songs: " + e.getMessage());
+        }
 
         Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
         ComboBox<String> dropDownMenu = createNavigationDropDown();
         
-        browsePage.getChildren().addAll(browseLabel, searchLabel, searchField, searchCategoryComboBox, searchButton, table, navigationLabel, dropDownMenu);
+        browsePage.getChildren().addAll(browseLabel, searchLabel, searchField, searchCategoryComboBox, searchButton, dbMessageLabel, table, navigationLabel, dropDownMenu);
 
 
         return browsePage;
