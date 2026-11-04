@@ -7,6 +7,14 @@ import java.sql.SQLException;
 public class TestConnection {
 
     public static void main(String[] args) {
+        if (DatabaseConnection.landenisaidiot()) {
+            System.out.println("LANDENISAIDIOT=true - offline mode is ON.");
+            System.out.println("All AWS/database code is bypassed; the app will use built-in mock data.");
+            System.out.println("Log into the GUI with admin/admin or member/member.");
+            System.out.println("Set LANDENISAIDIOT=false (or remove it from .env) to use the real RDS database.");
+            return;
+        }
+
         Connection connection = null;
 
         try {

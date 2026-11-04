@@ -9,6 +9,67 @@ A MySQL database and Java GUI for a mock online music streaming service. The sys
 - Sarah Reneau
 - Landen Riley
 
+## Getting Started (How to Run the Code)
+
+You do **not** need an AWS account or any AWS setup to run this project. The database already lives on AWS RDS (MySQL) and is reachable over the internet — you just need credentials in a local `.env` file.
+
+### Prerequisites
+
+1. **Java 21 (JDK)** — check with `java -version`.
+2. **Maven** — check with `mvn -version`. (On macOS: `brew install maven`.)
+
+That's it. You do **not** need to install MySQL, JavaFX, or any JDBC driver by hand — the `pom.xml` tells Maven to download all of those automatically the first time you build. You never need to edit the xml file.
+
+### One-time setup
+
+1. Clone/pull the repo and open a terminal in the `sound-ledger` folder.
+2. Copy the env template:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Open `.env` and fill in `DB_USER` and `DB_PASSWORD` with your own MySQL login (ask Landen for one if you don't have it yet). `DB_HOST`, `DB_PORT`, and `DB_NAME` are already correct in the template.
+4. `.env` is gitignored — never commit it or paste credentials in chat/email.
+
+### Running things
+
+All commands are run from the `sound-ledger` folder.
+
+| What you want to do | Command |
+| --- | --- |
+| Verify your DB connection works | `mvn compile exec:java` |
+| Run the JavaFX GUI (`Main`) | `mvn clean javafx:run` |
+
+Start with `mvn compile exec:java` — it runs `TestConnection`, which just connects to RDS and prints the server version. If you see `Connected!`, your setup is done and `mvn javafx:run` will work too.
+
+### Offline mode (no AWS needed)
+
+If the RDS database is down or you just want to test the GUI without any AWS connection, set this in your `.env`:
+
+```dotenv
+LANDENISAIDIOT=true
+```
+
+Every database call is then bypassed and the app runs on built-in mock data:
+
+- GUI logins: `admin` / `admin` (admin pages) or `member` / `member` (member pages).
+- The Browse page is populated with mock songs, and Search filters them locally.
+- `mvn compile exec:java` prints a confirmation that offline mode is on instead of connecting.
+
+Set it back to `false` (or delete the line) to use the real database. In offline mode you don't even need the `DB_*` values filled in.
+
+### Troubleshooting
+
+- **`Missing DB_HOST in .env file`** — you skipped the `.env` setup, or you ran Maven from the wrong directory. The `.env` must sit in the same folder as `pom.xml`, and you must run Maven from that folder.
+- **`Access denied for user ...`** — wrong `DB_USER`/`DB_PASSWORD` in your `.env`.
+- **Connection times out** — this is an AWS-side problem, not your setup. Quick check from any terminal: `nc -z -G 5 comp4410-music-db.cpgs2m2e477j.us-east-2.rds.amazonaws.com 3306` — if it doesn't print "succeeded", tell Landen. Whoever administers the AWS account should verify, in the RDS console (us-east-2):
+  1. The `comp4410-music-db` instance status is **Available** (not Stopped).
+  2. **Publicly accessible** is set to **Yes**.
+  3. The instance's **security group** has an inbound rule allowing **MySQL/Aurora (TCP 3306)** from the team's IPs (or `0.0.0.0/0` for the demo).
+  4. If all of the above look right, run `scripts/fix-rds-internet-access.sh` in AWS CloudShell to repair the VPC's internet-gateway routing.
+- **JavaFX/`Main` won't launch** — use `mvn javafx:run` (not `java Main`); the Maven plugin wires up the JavaFX modules for you.
+
 ## Project Status
 
 Status as of October 26, 2026. Phase I and Phase II design work has been completed and documented. Phase III implementation and demonstrations remain.

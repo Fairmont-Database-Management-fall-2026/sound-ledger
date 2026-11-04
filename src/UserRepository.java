@@ -10,6 +10,15 @@ public class UserRepository {
 
     // returns "admin", "member", or null if the login is wrong
     public static String authenticate(String username, String password) throws SQLException {
+        // Offline mode: no AWS. Log in with admin/admin or member/member.
+        if (DatabaseConnection.landenisaidiot()) {
+            if (username.equals("admin") && password.equals("admin"))
+                return "admin";
+            if (username.equals("member") && password.equals("member"))
+                return "member";
+            return null;
+        }
+
         Connection connection = DatabaseConnection.getConnection();
         PreparedStatement pstatement = null;
         ResultSet resultSet = null;

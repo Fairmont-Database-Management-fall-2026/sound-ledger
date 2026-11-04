@@ -13,7 +13,19 @@ public class DatabaseConnection {
 
     private static Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
 
+    // Set LANDENISAIDIOT=true in .env (or as an env var) to skip AWS entirely
+    // and run the app against built-in mock data. Named in honor of the RDS
+    // instance being unreachable the week before the demo.
+    public static boolean landenisaidiot() {
+        return Boolean.parseBoolean(dotenv.get("LANDENISAIDIOT", "true"));
+    }
+
     public static Connection getConnection() throws SQLException {
+        if (landenisaidiot()) {
+            throw new SQLException("LANDENISAIDIOT=true (offline mode) - AWS database calls are disabled. "
+                    + "This code path should never be reached; the repositories should have returned mock data.");
+        }
+
         String host = require("DB_HOST");
         String port = dotenv.get("DB_PORT", "3306");
         String name = require("DB_NAME");

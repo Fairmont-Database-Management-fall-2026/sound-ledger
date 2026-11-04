@@ -11,7 +11,23 @@ import java.util.List;
 // artist_id shows up in, joined through `artist_has_song`.
 public class SongRepository {
 
+    // Fake catalog used when LANDENISAIDIOT=true so the GUI can be tested
+    // without reaching the AWS database.
+    private static List<Song> mockSongs() {
+        List<Song> songs = new ArrayList<Song>();
+        songs.add(new Song("Mock Anthem", "The Placeholders", "Rock", "2024-01-15", "https://example.com/mock-anthem"));
+        songs.add(new Song("Offline Blues", "Landen & The Idiots", "Blues", "2023-06-02", "https://example.com/offline-blues"));
+        songs.add(new Song("No Connection", "Timeout", "Electronic", "2025-03-30", "https://example.com/no-connection"));
+        songs.add(new Song("Localhost Lullaby", "The Placeholders", "Folk", "2022-11-11", "https://example.com/localhost-lullaby"));
+        songs.add(new Song("3306 Reasons", "Security Group", "Pop", "2026-02-14", "https://example.com/3306-reasons"));
+        return songs;
+    }
+
     public static List<Song> getAllSongs() throws SQLException {
+        if (DatabaseConnection.landenisaidiot()) {
+            return mockSongs();
+        }
+
         List<Song> songs = new ArrayList<Song>();
 
         Connection connection = DatabaseConnection.getConnection();
@@ -43,6 +59,27 @@ public class SongRepository {
 
     // category is whatever's picked in the search dropdown (Title, Artist, Genre, Release Date)
     public static List<Song> search(String term, String category) throws SQLException {
+        if (DatabaseConnection.landenisaidiot()) {
+            List<Song> matches = new ArrayList<Song>();
+            String needle = term == null ? "" : term.toLowerCase();
+            for (Song song : mockSongs()) {
+                String haystack;
+                if (category.equals("Artist"))
+                    haystack = song.getArtist();
+                else if (category.equals("Genre"))
+                    haystack = song.getGenre();
+                else if (category.equals("Release Date"))
+                    haystack = song.getReleaseDate();
+                else
+                    haystack = song.getTitle();
+
+                if (haystack != null && haystack.toLowerCase().contains(needle)) {
+                    matches.add(song);
+                }
+            }
+            return matches;
+        }
+
         String column;
         if (category.equals("Artist"))
             column = "IFNULL(sa.name, g.name)";
