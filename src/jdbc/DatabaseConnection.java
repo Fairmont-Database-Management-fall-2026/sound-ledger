@@ -66,7 +66,7 @@ public class DatabaseConnection {
         String prefix = target == Target.LOCAL ? "LOCAL_" : "";
         String host = require(prefix + "DB_HOST");
         String port = dotenv.get(prefix + "DB_PORT", "3306");
-        String name = require("DB_NAME");
+        String name = require(prefix + "DB_NAME");
         String user = require(prefix + "DB_USER");
         String password = require(prefix + "DB_PASSWORD");
 
