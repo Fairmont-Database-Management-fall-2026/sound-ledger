@@ -11,20 +11,12 @@ import java.sql.SQLException;
 public class TestConnection {
 
     /**
-     * Prints offline status, or connects to the database and prints its metadata.
+     * Connects to the local database and prints its metadata.
      *
      * @param args unused
      */
     public static void main(String[] args) {
-        DatabaseConnection database = new DatabaseConnection();
-
-        if (database.isOffline()) {
-            System.out.println("LANDENISAIDIOT=true - offline mode is ON.");
-            System.out.println("All AWS/database code is bypassed; the app will use built-in mock data.");
-            System.out.println("Log into the GUI with admin/admin or member/member.");
-            System.out.println("Set LANDENISAIDIOT=false (or remove it from .env) to use the real RDS database.");
-            return;
-        }
+        DatabaseConnection database = new DatabaseConnection(DatabaseConnection.Target.LOCAL);
 
         Connection connection = null;
 

@@ -7,7 +7,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 /**
- * Creates JDBC connections to the RDS database.
+ * Creates JDBC connections to Landen's AWS RDS database or the local database.
  * <p>
  * Credentials are read from a {@code .env} file so they are never committed to source control.
  */
@@ -16,49 +16,62 @@ public class DatabaseConnection {
     /** JDBC driver class name, the same one used in the class examples. */
     private static final String JDBC_DRIVER = "com.mysql.cj.jdbc.Driver";
 
+    /** The database the app connects to, chosen at startup. */
+    public enum Target {
+        /** Landen's AWS RDS instance, configured by the {@code DB_*} settings. */
+        AWS,
+        /** A database on this machine, configured by the {@code LOCAL_DB_*} settings. */
+        LOCAL
+    }
+
     private final Dotenv dotenv;
-    private final boolean offline;
+    private final Target target;
 
     /**
      * Loads configuration from {@code .env} (optional) and environment variables.
+     *
+     * @param target the database to connect to
      */
-    public DatabaseConnection() {
+    public DatabaseConnection(Target target) {
         this.dotenv = Dotenv.configure().ignoreIfMissing().load();
-        this.offline = Boolean.parseBoolean(dotenv.get("LANDENISAIDIOT", "true"));
+        this.target = target;
+    }
+
+    /**
+     * Returns the database this connection targets.
+     *
+     * @return the chosen target
+     */
+    public Target getTarget() {
+        return target;
     }
 
     /**
      * Returns whether the app runs against mock data instead of the database.
-     * <p>
-     * Controlled by the {@code LANDENISAIDIOT} setting, which defaults to {@code true}.
      *
-     * @return {@code true} if offline mode is enabled
+     * @return always {@code false}, since both startup choices use a database
      */
     public boolean isOffline() {
-        return offline;
+        return false;
     }
 
     /**
-     * Opens a new connection to the MySQL database using the {@code DB_*} settings from {@code .env}.
+     * Opens a new connection to the MySQL database for the chosen target.
      * The caller is responsible for closing the returned connection.
      *
      * @return an open JDBC connection
-     * @throws SQLException if offline mode is enabled, the driver is missing, or the connection fails
+     * @throws SQLException if the driver is missing or the connection fails or times out
      */
     public Connection getConnection() throws SQLException {
-        if (offline) {
-            throw new SQLException("LANDENISAIDIOT=true (offline mode) - AWS database calls are disabled. "
-                    + "This code path should never be reached; the repositories should have returned mock data.");
-        }
-
-        String host = require("DB_HOST");
-        String port = dotenv.get("DB_PORT", "3306");
+        String prefix = target == Target.LOCAL ? "LOCAL_" : "";
+        String host = require(prefix + "DB_HOST");
+        String port = dotenv.get(prefix + "DB_PORT", "3306");
         String name = require("DB_NAME");
-        String user = require("DB_USER");
-        String password = require("DB_PASSWORD");
+        String user = require(prefix + "DB_USER");
+        String password = require(prefix + "DB_PASSWORD");
 
         String url = "jdbc:mysql://" + host + ":" + port + "/" + name
-                + "?useLegacyDatetimeCode=false&serverTimezone=America/New_York";
+                + "?useLegacyDatetimeCode=false&serverTimezone=America/New_York&connectTimeout=5000";
 
         try {
             Class.forName(JDBC_DRIVER); // load database driver class

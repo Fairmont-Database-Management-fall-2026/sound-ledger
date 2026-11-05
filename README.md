@@ -43,21 +43,41 @@ All commands are run from the `sound-ledger` folder.
 
 Start with `mvn compile exec:java` — it runs `TestConnection`, which just connects to RDS and prints the server version. If you see `Connected!`, your setup is done and `mvn javafx:run` will work too.
 
-### Offline mode (no AWS needed)
+### Windows setup and run
 
-If the RDS database is down or you just want to test the GUI without any AWS connection, set this in your `.env`:
+1. Install **Java 21 (Temurin JDK 21)** from [adoptium.net](https://adoptium.net) and **Maven** from [maven.apache.org](https://maven.apache.org/download.cgi). Check both in a new PowerShell window:
 
-```dotenv
-LANDENISAIDIOT=true
-```
+   ```powershell
+   java -version
+   mvn -version
+   ```
 
-Every database call is then bypassed and the app runs on built-in mock data:
+   If `mvn` is not recognized, add Maven's `bin` folder to your `PATH` and open a new window.
 
-- GUI logins: `admin` / `admin` (admin pages) or `member` / `member` (member pages).
-- The Browse page is populated with mock songs, and Search filters them locally.
-- `mvn compile exec:java` prints a confirmation that offline mode is on instead of connecting.
+2. Open PowerShell in the `sound-ledger` folder and create your `.env` file:
 
-Set it back to `false` (or delete the line) to use the real database. In offline mode you don't even need the `DB_*` values filled in.
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Edit `.env` in Notepad or VS Code and fill in your `DB_USER` and `DB_PASSWORD`. Make sure the file is named `.env` and not `.env.txt`. Windows can hide the extension, so check it in File Explorer.
+
+3. Run the GUI:
+
+   ```powershell
+   mvn javafx:run
+   ```
+
+   The first run downloads JavaFX and other dependencies, so it can take a few minutes. The window stays open until you close the app or press `Ctrl+C` in the terminal.
+
+### Choosing a database at startup
+
+When the GUI starts, it asks which database to use:
+
+- **Landen's AWS** uses the `DB_*` settings in `.env`.
+- **Local instance** uses the `LOCAL_DB_*` settings in `.env` and never touches AWS.
+
+The app checks the connection before opening. If it fails, an error appears and you can pick again or quit.
 
 ### Troubleshooting
 

@@ -23,6 +23,12 @@ import javafx.collections.FXCollections;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
+import java.sql.Connection;
+import java.sql.SQLException;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 
 /**
  * JavaFX entry point. Builds one scene per page and switches between them.
@@ -37,9 +43,9 @@ public class Main extends Application {
     private static Scene adminScene;
     private static Scene logoutScene;
 
-    private final DatabaseConnection database = new DatabaseConnection();
-    private final SongRepository songRepository = new SongRepository(database);
-    private final UserRepository userRepository = new UserRepository(database);
+    private DatabaseConnection database;
+    private SongRepository songRepository;
+    private UserRepository userRepository;
 
     // gets filled in from the database once the browse page loads
     private static ObservableList<Song> songsList = FXCollections.observableArrayList();
@@ -69,6 +75,15 @@ public class Main extends Application {
     public void start(Stage primaryStage) {
         Main.primaryStage = primaryStage;
 
+        DatabaseConnection chosen = chooseDatabase();
+        if (chosen == null) {
+            Platform.exit();
+            return;
+        }
+        database = chosen;
+        songRepository = new SongRepository(database);
+        userRepository = new UserRepository(database);
+
         primaryStage.setTitle("Music Player Project");
 
         VBox loginPage = createLoginPage(); //Create the login page itself
@@ -88,6 +103,46 @@ public class Main extends Application {
 
         primaryStage.setScene(scene);
         primaryStage.show();
+    }
+
+    /**
+     * Asks which database to use and repeats until one can be reached or the user quits.
+     *
+     * @return the connected database, or {@code null} if the user quits
+     */
+    private DatabaseConnection chooseDatabase() {
+        ButtonType awsButton = new ButtonType("Landen's AWS");
+        ButtonType localButton = new ButtonType("Local instance");
+        ButtonType quitButton = new ButtonType("Quit", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        while (true) {
+            Alert choice = new Alert(Alert.AlertType.NONE,
+                    "Which database should the app use?", awsButton, localButton, quitButton);
+            choice.setTitle("Database");
+            choice.setHeaderText("Select a database");
+            choice.setResizable(true);
+            choice.getDialogPane().setMinWidth(480);
+            ButtonType selected = choice.showAndWait().orElse(quitButton);
+
+            if (selected == quitButton) {
+                return null;
+            }
+
+            DatabaseConnection.Target target = selected == localButton
+                    ? DatabaseConnection.Target.LOCAL
+                    : DatabaseConnection.Target.AWS;
+            DatabaseConnection candidate = new DatabaseConnection(target);
+
+            try (Connection ignored = candidate.getConnection()) {
+                return candidate;
+            } catch (SQLException | IllegalStateException e) {
+                Alert error = new Alert(Alert.AlertType.ERROR, e.getMessage());
+                error.setTitle("Connection failed");
+                error.setHeaderText("Could not connect to "
+                        + (target == DatabaseConnection.Target.LOCAL ? "the local instance" : "Landen's AWS"));
+                error.showAndWait();
+            }
+        }
     }
 
     //Creates the login page
