@@ -26,16 +26,16 @@ import java.util.concurrent.Callable;
 
 public class AdminPage {
 
-    private static List<Tab> buildTabs() {
+    private static List<Tab> buildTabs(StreamRepository streamRepository) {
         return List.of(
-                new Tab("Top Songs (Last Month)", topSongsTab()),
-                new Tab("Top Artists", topArtistsTab())
+                new Tab("Top Songs (Last Month)", topSongsTab(streamRepository)),
+                new Tab("Top Artists", topArtistsTab(streamRepository))
                 // tabs for the other querys can go here
 
         );
     }
     // displays the admin page, self explanatory
-    public static VBox createAdminPage(ComboBox<String> navDropDown) {
+    public static VBox createAdminPage(ComboBox<String> navDropDown, StreamRepository streamRepository) {
         VBox adminPage = new VBox(10);
         adminPage.setStyle("-fx-background-color: lightpink;");
         adminPage.setAlignment(Pos.CENTER);
@@ -46,26 +46,26 @@ public class AdminPage {
 
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabs.getTabs().addAll(buildTabs());
+        tabs.getTabs().addAll(buildTabs(streamRepository));
 
         adminPage.getChildren().addAll(adminLabel, tabs, new Label("Navigate to:"), navDropDown);
         return adminPage;
     }
 
 
-    private static VBox topSongsTab() {
+    private static VBox topSongsTab(StreamRepository streamRepository) {
         return reportTab(
                 "Top 10 songs by streams in the last month",
-                StreamRepository::getTopSongsLastMonth,
+                streamRepository::getTopSongsLastMonth,
                 col("#", "rank", 40),
                 col("Song Title", "title", 220),
                 col("Artist", "artist", 200),
                 col("Streams", "streams", 90));
     }
-    private static VBox topArtistsTab() {
+    private static VBox topArtistsTab(StreamRepository streamRepository) {
         return reportTab(
                 "Artists ranked by total streams",
-                StreamRepository::getTopArtists,
+                streamRepository::getTopArtists,
                 col("#", "rank", 40),
                 col("Artist", "artist", 250),
                 col("Streams", "streams", 90));

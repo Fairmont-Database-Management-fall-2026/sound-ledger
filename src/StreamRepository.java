@@ -1,3 +1,4 @@
+import jdbc.DatabaseConnection;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -7,10 +8,16 @@ import java.util.List;
 
 public class StreamRepository {
 
+    private final DatabaseConnection database;
+
+    public StreamRepository(DatabaseConnection database) {
+        this.database = database;
+    }
+
     // when a user plays a song call this pretty please.
     // logs the stream and adds to the songs running total.
-    public static void recordStream(int userId, int songId) throws SQLException {
-        Connection con = DatabaseConnection.getConnection();
+    public void recordStream(int userId, int songId) throws SQLException {
+        Connection con = database.getConnection();
         try {
             con.setAutoCommit(false);
             try (PreparedStatement insert = con.prepareStatement(
@@ -35,7 +42,7 @@ public class StreamRepository {
     }
 
     // Seths query #1: top ten songs by streams in last month
-    public static List<RankRow> getTopSongsLastMonth() throws SQLException {
+    public List<RankRow> getTopSongsLastMonth() throws SQLException {
         String sql = "SELECT s.title, "
                 + "GROUP_CONCAT(DISTINCT IFNULL(sa.name, g.name) SEPARATOR ', ') AS artist, "
                 + "COUNT(DISTINCT st.stream_id) AS plays "
@@ -50,7 +57,7 @@ public class StreamRepository {
                 + "LIMIT 10";
 
         List<RankRow> rows = new ArrayList<RankRow>();
-        try (Connection con = DatabaseConnection.getConnection();
+        try (Connection con = database.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
@@ -63,7 +70,7 @@ public class StreamRepository {
         return rows;
     }
     // Seths query #2: artists ranked by total streams
-    public static List<RankRow> getTopArtists() throws SQLException {
+    public List<RankRow> getTopArtists() throws SQLException {
         String sql = "SELECT IFNULL(sa.name, g.name) AS artist, COUNT(*) AS plays "
                 + "FROM stream st "
                 + "JOIN artist_has_song ahs ON ahs.song_id = st.song_id "
@@ -73,7 +80,7 @@ public class StreamRepository {
                 + "ORDER BY plays DESC, artist";
 
         List<RankRow> rows = new ArrayList<RankRow>();
-        try (Connection con = DatabaseConnection.getConnection();
+        try (Connection con = database.getConnection();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {

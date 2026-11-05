@@ -46,6 +46,7 @@ public class Main extends Application {
     private DatabaseConnection database;
     private SongRepository songRepository;
     private UserRepository userRepository;
+    private StreamRepository streamRepository;
 
     // gets filled in from the database once the browse page loads
     private static ObservableList<Song> songsList = FXCollections.observableArrayList();
@@ -83,6 +84,7 @@ public class Main extends Application {
         database = chosen;
         songRepository = new SongRepository(database);
         userRepository = new UserRepository(database);
+        streamRepository = new StreamRepository(database);
 
         primaryStage.setTitle("Music Player Project");
 
@@ -456,7 +458,7 @@ public class Main extends Application {
 
     // moved this to the admin page class file
     private VBox createAdminPage() {
-        return AdminPage.createAdminPage(createNavigationDropDown());
+        return AdminPage.createAdminPage(createNavigationDropDown(), streamRepository);
     }
 
     /**
