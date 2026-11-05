@@ -19,6 +19,11 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.collections.ObservableList;
 import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 public class Main extends Application {
 
@@ -33,6 +38,15 @@ public class Main extends Application {
     // gets filled in from the database once the browse page loads
     private static ObservableList<Song> songsList = FXCollections.observableArrayList();
 
+    private static ObservableList<Playlist> playlists = FXCollections.observableArrayList(
+        new Playlist("Playlist 1", 1, 1, "2024-06-06", new ArrayList<>(songsList)) // Sample data, fill with database
+    );
+
+    private static ObservableList<Stream> streams = FXCollections.observableArrayList(
+        new Stream(songsList.get(0), "2024-06-06 12:00:00"), // Sample data, fill with database
+        new Stream(songsList.get(1), "2024-06-06 12:05:00"),
+        new Stream(songsList.get(2), "2024-06-06 12:10:00")
+    );
 
     public static void main(String[] args) {
         launch(args);
@@ -227,7 +241,12 @@ public class Main extends Application {
 
         
         table.setItems(songsList);
-        table.getColumns().addAll(songTitleColumn, artistColumn, genreColumn, releaseDateColumn, hyperLinkColumn);
+        table.getColumns().addAll(
+            songTitleColumn, 
+            artistColumn, 
+            genreColumn, 
+            releaseDateColumn, 
+            hyperLinkColumn);
 
         // pull the full song list from the DB the first time this page is built
         try {
@@ -239,7 +258,16 @@ public class Main extends Application {
         Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
         ComboBox<String> dropDownMenu = createNavigationDropDown();
         
-        browsePage.getChildren().addAll(browseLabel, searchLabel, searchField, searchCategoryComboBox, searchButton, dbMessageLabel, table, navigationLabel, dropDownMenu);
+        browsePage.getChildren().addAll(
+            browseLabel, 
+            searchLabel, 
+            searchField, 
+            searchCategoryComboBox, 
+            searchButton, 
+            dbMessageLabel, 
+            table, 
+            navigationLabel, 
+            dropDownMenu);
 
 
         return browsePage;
@@ -252,11 +280,43 @@ public class Main extends Application {
         userInfoPage.setAlignment(Pos.CENTER);
         userInfoPage.setPadding(new Insets(20));
 
-        Label userInfoLabel = new Label("User Information");
+        Label userInfoLabel = new Label("Streaming History");
         userInfoLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
         userInfoPage.getChildren().add(userInfoLabel);
 
         // Implement logic for displaying user information here
+        TableView<Stream> streamTable = new TableView<>();
+        TableColumn<Stream, String> songNameColumn = new TableColumn<>("Song Name");
+        TableColumn<Stream, String> timestampColumn = new TableColumn<>("Timestamp");
+
+        songNameColumn.setCellValueFactory(
+            new PropertyValueFactory<Stream, String>("songName")
+        );
+        timestampColumn.setCellValueFactory(
+            new PropertyValueFactory<Stream, String>("timestamp")
+        );
+
+        streamTable.getColumns().addAll(songNameColumn, timestampColumn);
+        streamTable.setItems(streams); // Assuming you have a list of streams for the current user
+        userInfoPage.getChildren().add(streamTable);
+
+        Label favoriteArtistLabel = new Label("Favorite Artists");
+        favoriteArtistLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
+        userInfoPage.getChildren().add(favoriteArtistLabel);
+
+        Map<String, Integer> artistCount = new HashMap<>();
+
+        for (int i = 0; i < streams.size(); i++) {
+            Stream stream = streams.get(i);
+            Song song = stream.getSong();
+            String artist = song.getArtist();
+            artistCount.put(artist, artistCount.getOrDefault(artist, 0) + 1);
+
+        }
+        for (Map.Entry<String, Integer> entry : artistCount.entrySet()) {
+            Label artistLabel = new Label(entry.getKey() + " (" + entry.getValue() + ")");
+            userInfoPage.getChildren().add(artistLabel);
+        }
         
         Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
         ComboBox<String> dropDownMenu = createNavigationDropDown();
@@ -272,11 +332,41 @@ public class Main extends Application {
         playlistsPage.setAlignment(Pos.CENTER);
         playlistsPage.setPadding(new Insets(20));
 
-        Label playlistsLabel = new Label("Playlists");
+        Label playlistsLabel = new Label("My Playlists");
         playlistsLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
         playlistsPage.getChildren().add(playlistsLabel);
 
-        // Implement logic for displaying playlists here
+        for (Playlist playlist : playlists) { // Still need to add check for if user ID equals the current user's ID
+            Label playlistLabel = new Label(playlist.getName() + " (ID: " + playlist.getId() + ", Date Created: " + playlist.getDateCreated() + ")");
+            playlistsPage.getChildren().add(playlistLabel);
+
+            TableView<Song> songTable = new TableView<>();
+            TableColumn<Song, String> titleColumn = new TableColumn<>("Title");
+            TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
+            TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
+            TableColumn<Song, String> releaseDateColumn = new TableColumn<>("Release Date");
+            TableColumn<Song, String> hyperLinkColumn = new TableColumn<>("HyperLink");
+
+            titleColumn.setCellValueFactory(
+                new PropertyValueFactory<>("title")
+            );
+            artistColumn.setCellValueFactory(
+                new PropertyValueFactory<>("artist")
+            );
+            genreColumn.setCellValueFactory(
+                new PropertyValueFactory<>("genre")
+            );
+            releaseDateColumn.setCellValueFactory(
+                new PropertyValueFactory<>("releaseDate")
+            );
+            hyperLinkColumn.setCellValueFactory(
+                new PropertyValueFactory<>("hyperLink")
+            );
+
+            songTable.getColumns().addAll(titleColumn, artistColumn, genreColumn, releaseDateColumn, hyperLinkColumn);
+            songTable.setItems(FXCollections.observableArrayList(playlist.getSongs()));
+            playlistsPage.getChildren().add(songTable);
+        }
 
         Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
         ComboBox<String> dropDownMenu = createNavigationDropDown();
