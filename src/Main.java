@@ -43,9 +43,7 @@ public class Main extends Application {
     );
 
     private static ObservableList<Stream> streams = FXCollections.observableArrayList(
-        new Stream(songsList.get(0), "2024-06-06 12:00:00"), // Sample data, fill with database
-        new Stream(songsList.get(1), "2024-06-06 12:05:00"),
-        new Stream(songsList.get(2), "2024-06-06 12:10:00")
+
     );
 
     public static void main(String[] args) {
@@ -375,24 +373,10 @@ public class Main extends Application {
         return playlistsPage;
     }
 
+
+    // moved this to the admin page class file
     private VBox createAdminPage() {
-        //Create the page for the admin queries
-        VBox adminPage = new VBox(10);
-        adminPage.setStyle("-fx-background-color: lightpink;");
-        adminPage.setAlignment(Pos.CENTER);
-        adminPage.setPadding(new Insets(20));
-
-        Label adminLabel = new Label("Admin Panel");
-        adminLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
-        adminPage.getChildren().add(adminLabel);
-
-        // Implement logic for the admin panel here
-
-        Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
-        ComboBox<String> dropDownMenu = createNavigationDropDown();
-        adminPage.getChildren().addAll(navigationLabel, dropDownMenu);
-
-        return adminPage;
+        return AdminPage.createAdminPage(createNavigationDropDown());
     }
 
     private VBox createLogoutPage() {
