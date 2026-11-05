@@ -1,3 +1,5 @@
+import jdbc.DatabaseConnection;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -5,14 +7,37 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-// Queries for the Browse Collection page.
-// Matches the real schema from Dump.sql: songs live in `song`, and an artist's
-// name comes from either `solo_artist` or `group` depending on which one the
-// artist_id shows up in, joined through `artist_has_song`.
+/**
+ * Queries for the Browse Collection page.
+ * <p>
+ * Matches the schema in {@code Dump.sql}: songs live in {@code song}, and an artist's name comes
+ * from either {@code solo_artist} or {@code group}, joined through {@code artist_has_song}.
+ */
 public class SongRepository {
 
-    // Fake catalog used when LANDENISAIDIOT=true so the GUI can be tested
-    // without reaching the AWS database.
+    private static final String SELECT_SONGS =
+            "SELECT s.title, IFNULL(sa.name, g.name) AS artist, s.genre, s.release, s.url "
+            + "FROM song s "
+            + "JOIN artist_has_song ahs ON ahs.song_id = s.song_id "
+            + "LEFT JOIN solo_artist sa ON sa.artist_id = ahs.artist_id "
+            + "LEFT JOIN `group` g ON g.artist_id = ahs.artist_id";
+
+    private final DatabaseConnection database;
+
+    /**
+     * Creates a repository that reads through the given connection source.
+     *
+     * @param database the connection provider
+     */
+    public SongRepository(DatabaseConnection database) {
+        this.database = database;
+    }
+
+    /**
+     * Returns a fixed catalog used in offline mode so the GUI can be tested without the database.
+     *
+     * @return mock songs
+     */
     private static List<Song> mockSongs() {
         List<Song> songs = new ArrayList<Song>();
         songs.add(new Song("Mock Anthem", "The Placeholders", "Rock", "2024-01-15", "https://example.com/mock-anthem"));
@@ -23,43 +48,30 @@ public class SongRepository {
         return songs;
     }
 
-    public static List<Song> getAllSongs() throws SQLException {
-        if (DatabaseConnection.landenisaidiot()) {
+    /**
+     * Returns every song in the collection.
+     *
+     * @return all songs, or mock songs in offline mode
+     * @throws SQLException if the database query fails
+     */
+    public List<Song> getAllSongs() throws SQLException {
+        if (database.isOffline()) {
             return mockSongs();
         }
 
-        List<Song> songs = new ArrayList<Song>();
-
-        Connection connection = DatabaseConnection.getConnection();
-        PreparedStatement pstatement = null;
-        ResultSet resultSet = null;
-
-        try {
-            String sql = "SELECT s.title, IFNULL(sa.name, g.name) AS artist, s.genre, s.release, s.url "
-                    + "FROM song s "
-                    + "JOIN artist_has_song ahs ON ahs.song_id = s.song_id "
-                    + "LEFT JOIN solo_artist sa ON sa.artist_id = ahs.artist_id "
-                    + "LEFT JOIN `group` g ON g.artist_id = ahs.artist_id";
-
-            pstatement = connection.prepareStatement(sql);
-            resultSet = pstatement.executeQuery();
-
-            while (resultSet.next()) {
-                songs.add(readSong(resultSet));
-            }
-        }
-        finally {
-            if (resultSet != null) resultSet.close();
-            if (pstatement != null) pstatement.close();
-            connection.close();
-        }
-
-        return songs;
+        return query(SELECT_SONGS);
     }
 
-    // category is whatever's picked in the search dropdown (Title, Artist, Genre, Release Date)
-    public static List<Song> search(String term, String category) throws SQLException {
-        if (DatabaseConnection.landenisaidiot()) {
+    /**
+     * Searches songs by a partial match on the chosen field.
+     *
+     * @param term     the text to look for
+     * @param category the field to search: {@code Title}, {@code Artist}, {@code Genre}, or {@code Release Date}
+     * @return matching songs
+     * @throws SQLException if the database query fails
+     */
+    public List<Song> search(String term, String category) throws SQLException {
+        if (database.isOffline()) {
             List<Song> matches = new ArrayList<Song>();
             String needle = term == null ? "" : term.toLowerCase();
             for (Song song : mockSongs()) {
@@ -90,39 +102,43 @@ public class SongRepository {
         else
             column = "s.title";
 
-        List<Song> songs = new ArrayList<Song>();
+        return query(SELECT_SONGS + " WHERE " + column + " LIKE ?", "%" + term + "%");
+    }
 
-        Connection connection = DatabaseConnection.getConnection();
-        PreparedStatement pstatement = null;
-        ResultSet resultSet = null;
+    /**
+     * Runs a song query and maps each row to a {@link Song}.
+     *
+     * @param sql    the SQL statement, with {@code ?} placeholders for parameters
+     * @param params values bound to the placeholders in order
+     * @return the mapped songs
+     * @throws SQLException if the database query fails
+     */
+    private List<Song> query(String sql, String... params) throws SQLException {
+        List<Song> songs = new ArrayList<>();
 
-        try {
-            String sql = "SELECT s.title, IFNULL(sa.name, g.name) AS artist, s.genre, s.release, s.url "
-                    + "FROM song s "
-                    + "JOIN artist_has_song ahs ON ahs.song_id = s.song_id "
-                    + "LEFT JOIN solo_artist sa ON sa.artist_id = ahs.artist_id "
-                    + "LEFT JOIN `group` g ON g.artist_id = ahs.artist_id "
-                    + "WHERE " + column + " LIKE ?";
-
-            pstatement = connection.prepareStatement(sql);
-            pstatement.clearParameters();
-            pstatement.setString(1, "%" + term + "%");
-
-            resultSet = pstatement.executeQuery();
-
-            while (resultSet.next()) {
-                songs.add(readSong(resultSet));
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                statement.setString(i + 1, params[i]);
             }
-        }
-        finally {
-            if (resultSet != null) resultSet.close();
-            if (pstatement != null) pstatement.close();
-            connection.close();
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    songs.add(readSong(resultSet));
+                }
+            }
         }
 
         return songs;
     }
 
+    /**
+     * Maps the current row of a result set to a {@link Song}.
+     *
+     * @param resultSet a result set positioned on a row
+     * @return the song for that row
+     * @throws SQLException if a column cannot be read
+     */
     private static Song readSong(ResultSet resultSet) throws SQLException {
         return new Song(
                 resultSet.getString("title"),

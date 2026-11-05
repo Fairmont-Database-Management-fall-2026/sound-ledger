@@ -1,13 +1,24 @@
+package jdbc;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 
-// Just a quick sanity check that .env is set up right and the DB is reachable.
-// Run with: mvn compile exec:java
+/**
+ * Sanity check that {@code .env} is configured correctly and the database is reachable.
+ * <p>
+ * Run with {@code mvn compile exec:java}.
+ */
 public class TestConnection {
 
+    /**
+     * Prints offline status, or connects to the database and prints its metadata.
+     *
+     * @param args unused
+     */
     public static void main(String[] args) {
-        if (DatabaseConnection.landenisaidiot()) {
+        DatabaseConnection database = new DatabaseConnection();
+
+        if (database.isOffline()) {
             System.out.println("LANDENISAIDIOT=true - offline mode is ON.");
             System.out.println("All AWS/database code is bypassed; the app will use built-in mock data.");
             System.out.println("Log into the GUI with admin/admin or member/member.");
@@ -19,7 +30,7 @@ public class TestConnection {
 
         try {
             System.out.println("Connecting to the database...");
-            connection = DatabaseConnection.getConnection();
+            connection = database.getConnection();
 
             DatabaseMetaData meta = connection.getMetaData();
             System.out.println("Connected!");

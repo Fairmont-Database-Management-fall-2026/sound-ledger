@@ -1,3 +1,6 @@
+/**
+ * A single play of a song, with the time it happened.
+ */
 public class Stream {
     private Song song;
     private String timestamp;
@@ -11,6 +14,11 @@ public class Stream {
         return song;
     }
 
+    /**
+     * Read by name through the user info table's songName column.
+     *
+     * @return the title of the song
+     */
     public String getSongName() {
         return song.getTitle();
     }

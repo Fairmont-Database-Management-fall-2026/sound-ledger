@@ -1,6 +1,9 @@
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * A named list of songs owned by a user.
+ */
 public class Playlist {
     private String name;
     private int id;
@@ -32,10 +35,20 @@ public class Playlist {
         return dateCreated;
     }
 
+    /**
+     * Returns the backing list, not a copy.
+     *
+     * @return the songs in this playlist
+     */
     public List<Song> getSongs() {
         return songs;
     }
 
+    /**
+     * Appends a song to the end of the playlist.
+     *
+     * @param song the song to add
+     */
     public void addSong(Song song) {
         songs.add(song);
     }

@@ -1,3 +1,4 @@
+import jdbc.DatabaseConnection;
 import javafx.application.Application;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -19,12 +20,13 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.collections.ObservableList;
 import javafx.collections.FXCollections;
-import javafx.collections.transformation.FilteredList;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 
+/**
+ * JavaFX entry point. Builds one scene per page and switches between them.
+ */
 public class Main extends Application {
 
     private static Stage primaryStage;
@@ -35,6 +37,10 @@ public class Main extends Application {
     private static Scene adminScene;
     private static Scene logoutScene;
 
+    private final DatabaseConnection database = new DatabaseConnection();
+    private final SongRepository songRepository = new SongRepository(database);
+    private final UserRepository userRepository = new UserRepository(database);
+
     // gets filled in from the database once the browse page loads
     private static ObservableList<Song> songsList = FXCollections.observableArrayList();
 
@@ -42,14 +48,23 @@ public class Main extends Application {
         new Playlist("Playlist 1", 1, 1, "2024-06-06", new ArrayList<>(songsList)) // Sample data, fill with database
     );
 
-    private static ObservableList<Stream> streams = FXCollections.observableArrayList(
+    // filled from the database once the browse page loads
+    private static ObservableList<Stream> streams = FXCollections.observableArrayList();
 
-    );
-
+    /**
+     * Launches the JavaFX application.
+     *
+     * @param args command-line arguments, passed through to {@code launch}
+     */
     public static void main(String[] args) {
         launch(args);
     }
 
+    /**
+     * Builds every page up front and shows the login scene.
+     *
+     * @param primaryStage the window provided by the JavaFX runtime
+     */
     @Override
     public void start(Stage primaryStage) {
         Main.primaryStage = primaryStage;
@@ -57,17 +72,17 @@ public class Main extends Application {
         primaryStage.setTitle("Music Player Project");
 
         VBox loginPage = createLoginPage(); //Create the login page itself
-        VBox browseCollection = createBrowsePage(); // creates page for first query
-        VBox userInfo = createUserInfoPage(); // creates page for second and fourth queries
-        VBox playlists = createPlaylistsPage(); // creates page for third query
+        VBox browsePage = createBrowsePage(); // creates page for first query
+        VBox userInfoPage = createUserInfoPage(); // creates page for second and fourth queries
+        VBox playlistsPage = createPlaylistsPage(); // creates page for third query
         VBox adminPage = createAdminPage(); // creates page for admin queries
         VBox logoutPage = createLogoutPage(); // creates page for logout
 
         //Displays the login page
         scene = new Scene(loginPage, 350, 300);
-        browseScene = new Scene(browseCollection, 650, 600);
-        userInfoScene = new Scene(userInfo, 650, 600);
-        playlistsScene = new Scene(playlists, 650, 600);
+        browseScene = new Scene(browsePage, 650, 600);
+        userInfoScene = new Scene(userInfoPage, 650, 600);
+        playlistsScene = new Scene(playlistsPage, 650, 600);
         adminScene = new Scene(adminPage, 650, 600);
         logoutScene = new Scene(logoutPage, 650, 600);
 
@@ -160,7 +175,7 @@ public class Main extends Application {
 
         String role;
         try {
-            role = UserRepository.authenticate(username, password);
+            role = userRepository.authenticate(username, password);
         } catch (Exception e) {
             messageLabel.setText("Couldn't reach the database: " + e.getMessage());
             return;
@@ -201,19 +216,19 @@ public class Main extends Application {
             String term = searchField.getText();
             String category = searchCategoryComboBox.getValue();
             try {
-                songsList.setAll(SongRepository.search(term, category));
+                songsList.setAll(songRepository.search(term, category));
                 dbMessageLabel.setText("");
             } catch (Exception e) {
                 dbMessageLabel.setText("Search failed: " + e.getMessage());
             }
         });
 
-        TableView<Song> table = new TableView();
-        TableColumn<Song, String> songTitleColumn = new TableColumn("Song Title");
-        TableColumn<Song, String> artistColumn = new TableColumn("Artist");
-        TableColumn<Song, String> genreColumn = new TableColumn("Genre");
-        TableColumn<Song, String> releaseDateColumn = new TableColumn("Release Date");
-        TableColumn<Song, String> hyperLinkColumn = new TableColumn("Hyperlink");
+        TableView<Song> table = new TableView<>();
+        TableColumn<Song, String> songTitleColumn = new TableColumn<>("Song Title");
+        TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
+        TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
+        TableColumn<Song, String> releaseDateColumn = new TableColumn<>("Release Date");
+        TableColumn<Song, String> hyperLinkColumn = new TableColumn<>("Hyperlink");
 
         songTitleColumn.setMinWidth(150);
         artistColumn.setMinWidth(150);
@@ -248,7 +263,7 @@ public class Main extends Application {
 
         // pull the full song list from the DB the first time this page is built
         try {
-            songsList.setAll(SongRepository.getAllSongs());
+            songsList.setAll(songRepository.getAllSongs());
         } catch (Exception e) {
             dbMessageLabel.setText("Couldn't load songs: " + e.getMessage());
         }
@@ -271,6 +286,11 @@ public class Main extends Application {
         return browsePage;
     }
 
+    /**
+     * Builds the streaming history, favorite artists, and navigation.
+     *
+     * @return the user info page
+     */
     private VBox createUserInfoPage() {
         //Create the page for the second and fourth queries
         VBox userInfoPage = new VBox(10);
@@ -323,6 +343,11 @@ public class Main extends Application {
         return userInfoPage;
     }
 
+    /**
+     * Builds one table per playlist, listing its songs.
+     *
+     * @return the playlists page
+     */
     private VBox createPlaylistsPage() {
         //Create the page for the third query
         VBox playlistsPage = new VBox(10);
@@ -373,12 +398,16 @@ public class Main extends Application {
         return playlistsPage;
     }
 
-
     // moved this to the admin page class file
     private VBox createAdminPage() {
         return AdminPage.createAdminPage(createNavigationDropDown());
     }
 
+    /**
+     * Builds the logout page. Logout logic is not implemented yet.
+     *
+     * @return the logout page
+     */
     private VBox createLogoutPage() {
         //Create the page for logging out
         VBox logoutPage = new VBox(10);
@@ -399,6 +428,11 @@ public class Main extends Application {
         return logoutPage;
     }
 
+    /**
+     * Builds the dropdown that switches to the chosen page's scene.
+     *
+     * @return the navigation dropdown
+     */
     private ComboBox<String> createNavigationDropDown() {
         ComboBox<String> dropDownMenu = new ComboBox<>();
         dropDownMenu.getItems().addAll("Browse Collection", "User Info", "Playlists", "Admin", "Logout");
