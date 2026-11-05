@@ -60,7 +60,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.3.0</version>
                 <configuration>
-                    <mainClass>TestConnection</mainClass>
+                    <mainClass>jdbc.TestConnection</mainClass>
                 </configuration>
             </plugin>
         </plugins>
