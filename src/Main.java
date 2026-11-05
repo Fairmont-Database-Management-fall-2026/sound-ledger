@@ -279,6 +279,7 @@ public class Main extends Application {
         });
 
         TableView<Song> table = new TableView<>();
+        //Please don't get rid of <> in a commit my maven build, it ensures type safety for the TableView columns
         TableColumn<Song, String> songTitleColumn = new TableColumn<>("Song Title");
         TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
         TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
