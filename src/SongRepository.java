@@ -16,11 +16,12 @@ import java.util.List;
 public class SongRepository {
 
     private static final String SELECT_SONGS =
-            "SELECT s.title, IFNULL(sa.name, g.name) AS artist, s.genre, s.release, s.url "
+            "SELECT s.title, IFNULL(sa.name, g.name) AS artist, s.genre, s.release, a.name, s.url "
             + "FROM song s "
             + "JOIN artist_has_song ahs ON ahs.song_id = s.song_id "
             + "LEFT JOIN solo_artist sa ON sa.artist_id = ahs.artist_id "
-            + "LEFT JOIN `group` g ON g.artist_id = ahs.artist_id";
+            + "LEFT JOIN `group` g ON g.artist_id = ahs.artist_id "
+            + "LEFT JOIN award a ON a.song_id = s.song_id";
 
     private final DatabaseConnection database;
 
@@ -40,11 +41,11 @@ public class SongRepository {
      */
     private static List<Song> mockSongs() {
         List<Song> songs = new ArrayList<Song>();
-        songs.add(new Song("Mock Anthem", "The Placeholders", "Rock", "2024-01-15", "https://example.com/mock-anthem"));
-        songs.add(new Song("Offline Blues", "Landen & The Idiots", "Blues", "2023-06-02", "https://example.com/offline-blues"));
-        songs.add(new Song("No Connection", "Timeout", "Electronic", "2025-03-30", "https://example.com/no-connection"));
-        songs.add(new Song("Localhost Lullaby", "The Placeholders", "Folk", "2022-11-11", "https://example.com/localhost-lullaby"));
-        songs.add(new Song("3306 Reasons", "Security Group", "Pop", "2026-02-14", "https://example.com/3306-reasons"));
+        songs.add(new Song("Mock Anthem", "The Placeholders", "Rock", "2024-01-15", "Award 1", "https://example.com/mock-anthem"));
+        songs.add(new Song("Offline Blues", "Landen & The Idiots", "Blues", "2023-06-02", "Award 2", "https://example.com/offline-blues"));
+        songs.add(new Song("No Connection", "Timeout", "Electronic", "2025-03-30", "Award 3", "https://example.com/no-connection"));
+        songs.add(new Song("Localhost Lullaby", "The Placeholders", "Folk", "2022-11-11", "Award 4", "https://example.com/localhost-lullaby"));
+        songs.add(new Song("3306 Reasons", "Security Group", "Pop", "2026-02-14", "Award 5", "https://example.com/3306-reasons"));
         return songs;
     }
 
@@ -74,6 +75,14 @@ public class SongRepository {
         if (database.isOffline()) {
             List<Song> matches = new ArrayList<Song>();
             String needle = term == null ? "" : term.toLowerCase();
+            if (category.equals("Award")) {
+                for (Song song : mockSongs()) {
+                    if (!song.getAward().isEmpty() && song.getAward() != null && song.getAward().toLowerCase().contains(needle)) {
+                        matches.add(song);
+                    }
+                }
+                return matches;
+            }
             for (Song song : mockSongs()) {
                 String haystack;
                 if (category.equals("Artist"))
@@ -93,6 +102,10 @@ public class SongRepository {
         }
 
         String column;
+
+        if (category.equals("Browse All Awards")) {
+            return query(SELECT_SONGS + " WHERE a.name IS NOT NULL");
+        }
         if (category.equals("Artist"))
             column = "IFNULL(sa.name, g.name)";
         else if (category.equals("Genre"))
@@ -145,6 +158,7 @@ public class SongRepository {
                 resultSet.getString("artist"),
                 resultSet.getString("genre"),
                 resultSet.getString("release"),
+                resultSet.getString("name"),
                 resultSet.getString("url")
         );
     }

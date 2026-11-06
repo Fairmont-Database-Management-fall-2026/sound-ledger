@@ -262,7 +262,7 @@ public class Main extends Application {
         TextField searchField = new TextField();
         searchField.setPromptText("Enter your search term");
         ComboBox<String> searchCategoryComboBox = new ComboBox<>();
-        searchCategoryComboBox.getItems().addAll("Title", "Artist", "Genre", "Release Date");
+        searchCategoryComboBox.getItems().addAll("Title", "Artist", "Genre", "Release Date", "Browse All Awards");
         searchCategoryComboBox.setPromptText("Select category");
         searchCategoryComboBox.setValue("Title");
 
@@ -286,6 +286,7 @@ public class Main extends Application {
         TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
         TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
         TableColumn<Song, String> releaseDateColumn = new TableColumn<>("Release Date");
+        TableColumn<Song, String> awardColumn = new TableColumn<>("Award");
         TableColumn<Song, String> hyperLinkColumn = new TableColumn<>("Hyperlink");
 
         songTitleColumn.setMinWidth(150);
@@ -293,7 +294,7 @@ public class Main extends Application {
         genreColumn.setMinWidth(100);
         releaseDateColumn.setMinWidth(100);
         hyperLinkColumn.setMinWidth(200);
-
+        awardColumn.setMinWidth(100);
         songTitleColumn.setCellValueFactory(
             new PropertyValueFactory<Song, String>("title")
         );
@@ -306,6 +307,9 @@ public class Main extends Application {
         releaseDateColumn.setCellValueFactory(
             new PropertyValueFactory<Song, String>("releaseDate")
         );
+        awardColumn.setCellValueFactory(
+            new PropertyValueFactory<Song, String>("award")
+        );
         hyperLinkColumn.setCellValueFactory(
             new PropertyValueFactory<Song, String>("hyperLink")
         );
@@ -317,6 +321,7 @@ public class Main extends Application {
             artistColumn, 
             genreColumn, 
             releaseDateColumn, 
+            awardColumn,
             hyperLinkColumn);
 
         // pull the full song list from the DB the first time this page is built

@@ -7,12 +7,14 @@ public class Song {
     private String genre;
     private String releaseDate;
     private String hyperLink;
+    private String award;
 
-    public Song(String title, String artist, String genre, String releaseDate, String hyperLink) {
+    public Song(String title, String artist, String genre, String releaseDate, String award, String hyperLink) {
         this.title = title;
         this.artist = artist;
         this.genre = genre;
         this.releaseDate = releaseDate;
+        this.award = award;
         this.hyperLink = hyperLink;
     }
 
@@ -30,6 +32,10 @@ public class Song {
 
     public String getReleaseDate() {
         return releaseDate;
+    }
+
+    public String getAward() {
+        return award;
     }
 
     public String getHyperLink() {
