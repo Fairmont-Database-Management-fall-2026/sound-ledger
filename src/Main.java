@@ -402,7 +402,7 @@ public class Main extends Application {
     }
 
     /**
-     * Builds one table per playlist, listing its songs.
+     * Builds one table per playlist, listing its songs.tial Inverse: To solve xe≡c(modp) (where p is prime and gcd(e,p−1)=
      *
      * @return the playlists page
      */
