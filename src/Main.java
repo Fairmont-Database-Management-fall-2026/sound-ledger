@@ -48,6 +48,15 @@ public class Main extends Application {
     private UserRepository userRepository;
     private StreamRepository streamRepository;
 
+    // who is logged in; both are null while logged out
+    private String currentUsername;
+    private String currentRole;
+
+    // login form controls, logout clears them
+    private TextField loginUsernameField;
+    private PasswordField loginPasswordField;
+    private Label loginMessageLabel;
+
     // gets filled in from the database once the browse page loads
     private static ObservableList<Song> songsList = FXCollections.observableArrayList();
 
@@ -156,21 +165,22 @@ public class Main extends Application {
 
         Label usernameLabel = new Label("Username");
         usernameLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
-        TextField usernameField = new TextField();
-        usernameField.setPromptText("Enter your username");
+        // stored in fields (not local variables) so logout() can clear them later
+        loginUsernameField = new TextField();
+        loginUsernameField.setPromptText("Enter your username");
 
         Label passwordLabel = new Label("Password");
         passwordLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
-        PasswordField passwordField = new PasswordField();
-        passwordField.setPromptText("Enter your password");
+        loginPasswordField = new PasswordField();
+        loginPasswordField.setPromptText("Enter your password");
 
-        Label messageLabel = new Label();
+        loginMessageLabel = new Label();
 
         //Create login button
         Button loginButton = createLoginButton(
-                usernameField,
-                passwordField,
-                messageLabel
+                loginUsernameField,
+                loginPasswordField,
+                loginMessageLabel
         );
 
         //Add everything to the login page
@@ -185,11 +195,11 @@ public class Main extends Application {
         loginPage.getChildren().addAll(
                 title,
                 usernameLabel,
-                usernameField,
+                loginUsernameField,
                 passwordLabel,
-                passwordField,
+                loginPasswordField,
                 loginButton,
-                messageLabel
+                loginMessageLabel
         );
 
         return loginPage;
@@ -240,10 +250,19 @@ public class Main extends Application {
 
         if (role == null) {
             messageLabel.setText("Incorrect username or password.");
-        } else if (role.equals("admin")) {
-            primaryStage.setScene(adminScene);
         } else {
-            primaryStage.setScene(browseScene);
+            currentUsername = username;
+            currentRole = role;
+            messageLabel.setText("");
+
+            if (role.equals("admin")) {
+
+                adminScene = new Scene(createAdminPage(), 650, 600);
+                primaryStage.setScene(adminScene);
+
+            } else {
+                primaryStage.setScene(browseScene);
+            }
         }
     }
 
@@ -349,11 +368,6 @@ public class Main extends Application {
         return browsePage;
     }
 
-    /**
-     * Builds the streaming history, favorite artists, and navigation.
-     *
-     * @return the user info page
-     */
     private VBox createUserInfoPage() {
         //Create the page for the second and fourth queries
         VBox userInfoPage = new VBox(10);
@@ -466,29 +480,25 @@ public class Main extends Application {
         return AdminPage.createAdminPage(createNavigationDropDown(), streamRepository);
     }
 
-    /**
-     * Builds the logout page. Logout logic is not implemented yet.
-     *
-     * @return the logout page
-     */
+
+    // logout logic is implemented, this will look better later
     private VBox createLogoutPage() {
-        //Create the page for logging out
-        VBox logoutPage = new VBox(10);
-        logoutPage.setStyle("-fx-background-color: lightyellow;");
-        logoutPage.setAlignment(Pos.CENTER);
-        logoutPage.setPadding(new Insets(20));
+        return LogoutPage.createLogoutPage(createNavigationDropDown(), this::logout);
+    }
 
-        Label logoutLabel = new Label("Logout");
-        logoutLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
-        logoutPage.getChildren().add(logoutLabel);
+    private void logout() {
+        // nobody is logged in any more
+        currentUsername = null;
+        currentRole = null;
 
-        // Implement logic for logging out here
+        loginUsernameField.clear();
+        loginPasswordField.clear();
+        loginMessageLabel.setText("You have been logged out.");
 
-        Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
-        ComboBox<String> dropDownMenu = createNavigationDropDown();
-        logoutPage.getChildren().addAll(navigationLabel, dropDownMenu);
-
-        return logoutPage;
+        // go back to the login Scene that start() built once
+        primaryStage.setScene(scene);
+        primaryStage.sizeToScene();
+        loginUsernameField.requestFocus();
     }
 
     /**
@@ -513,6 +523,11 @@ public class Main extends Application {
                     primaryStage.setScene(playlistsScene);
                     break;
                 case "Admin":
+                    if (!"admin".equals(currentRole)) {
+                        new Alert(Alert.AlertType.WARNING,
+                                "Only administrators can open the Admin page.").showAndWait();
+                        return;
+                    }
                     primaryStage.setScene(adminScene);
                     break;
                 case "Logout":

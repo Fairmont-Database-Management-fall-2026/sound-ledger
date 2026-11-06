@@ -1,6 +1,3 @@
-/**
- * A track in the song catalog.
- */
 public class Song {
     private String title;
     private String artist;
@@ -8,6 +5,7 @@ public class Song {
     private String releaseDate;
     private String hyperLink;
     private String award;
+    private int songId; // for later use by the admins
 
     public Song(String title, String artist, String genre, String releaseDate, String award, String hyperLink) {
         this.title = title;
@@ -40,5 +38,13 @@ public class Song {
 
     public String getHyperLink() {
         return hyperLink;
+    }
+
+    public int getSongId() {
+        return songId;
+    }
+
+    public void setSongId(int songId) {
+        this.songId = songId;
     }
 }
