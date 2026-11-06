@@ -20,6 +20,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.ArrayList;
 
 
 
@@ -29,7 +30,9 @@ public class AdminPage {
     private static List<Tab> buildTabs(StreamRepository streamRepository) {
         return List.of(
                 new Tab("Top Songs (Last Month)", topSongsTab(streamRepository)),
-                new Tab("Top Artists", topArtistsTab(streamRepository))
+                new Tab("Top Artists", topArtistsTab(streamRepository)),
+                new Tab("Members Who Streamed a Song", membersWhoStreamedSongTab(streamRepository)),
+                new Tab("Hourly Streams for a Song", hourlyStreamsTab(streamRepository))
                 // tabs for the other querys can go here
 
         );
@@ -68,6 +71,22 @@ public class AdminPage {
                 streamRepository::getTopArtists,
                 col("#", "rank", 40),
                 col("Artist", "artist", 250),
+                col("Streams", "streams", 90));
+    }
+    private static VBox membersWhoStreamedSongTab(StreamRepository streamRepository) {
+        return reportTab(
+                "Members who streamed a particular song",
+                streamRepository::getMembersWhoStreamedSong,
+                col("Song Title", "title", 220),
+                col("Member Name", "artist", 200),
+                col("Streams", "streams", 90));
+    }
+    private static VBox hourlyStreamsTab(StreamRepository streamRepository) {
+        return reportTab(
+                "Hourly streams for a particular song",
+                streamRepository::getHourlyStreamingTrend,
+                col("Hour", "title", 100),
+                col("Song Title", "artist", 220),
                 col("Streams", "streams", 90));
     }
 
