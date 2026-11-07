@@ -1,3 +1,4 @@
+package obj;
 // this is for the ranking that the admin uses for top 10
 //can be used in the background for other querys
 public class RankRow {

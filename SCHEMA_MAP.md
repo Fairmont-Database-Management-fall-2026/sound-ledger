@@ -30,7 +30,7 @@ erDiagram
 
 - **user**: `user_id` (PK), `email`, `name`, `address`, `phone#`, `username`, `password`
 - **administrator**: `user_id` (PK, FK → user)
-- **member**: `user_id` (PK, FK → user), `plan` (FK → subscription)
+- **member**: `user_id` (PK, FK → user), `plan` d(FK → subscription)
 - **subscription**: `name` (PK), `logins`. Rows: Single = 1, Triple = 3
 
 ### Playlists and streams

@@ -1,8 +1,7 @@
+package gui;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
@@ -10,11 +9,13 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
+import obj.RankRow;
+import obj.Song;
+import repo.StreamRepository;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -94,6 +95,7 @@ public class AdminPage {
     }
 
     // builds a "table tab" is empty then gets passed the querys from StreamRepository
+    @SafeVarargs
     private static VBox reportTab(String description,
                                   Callable<List<RankRow>> query,
                                   TableColumn<RankRow, ?>... columns) {

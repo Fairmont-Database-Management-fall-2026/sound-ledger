@@ -1,4 +1,7 @@
+package repo;
 import jdbc.DatabaseConnection;
+// row type returned by the admin report queries (lives in obj)
+import obj.RankRow;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
