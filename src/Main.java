@@ -36,35 +36,23 @@ import javafx.scene.control.ButtonType;
 public class Main extends Application {
 
     private static Stage primaryStage;
-    private static Scene scene;
+    private static Scene loginScene;
     private static Scene browseScene;
     private static Scene userInfoScene;
     private static Scene playlistsScene;
     private static Scene adminScene;
     private static Scene logoutScene;
 
-    private DatabaseConnection database;
+    public static DatabaseConnection database;
     private SongRepository songRepository;
-    private UserRepository userRepository;
     private StreamRepository streamRepository;
 
-    // who is logged in; both are null while logged out
-    private String currentUsername;
-    private String currentRole;
+    // Role of the user currently logged in
+    private static String currentRole;
 
-    // login form controls, logout clears them
-    private TextField loginUsernameField;
-    private PasswordField loginPasswordField;
-    private Label loginMessageLabel;
-
-    // gets filled in from the database once the browse page loads
+    // Gets filled in from the database
     private static ObservableList<Song> songsList = FXCollections.observableArrayList();
-
-    private static ObservableList<Playlist> playlists = FXCollections.observableArrayList(
-        new Playlist("Playlist 1", 1, 1, "2024-06-06", new ArrayList<>(songsList)) // Sample data, fill with database
-    );
-
-    // filled from the database once the browse page loads
+    public static ObservableList<Playlist> playlists = FXCollections.observableArrayList();
     private static ObservableList<Stream> streams = FXCollections.observableArrayList();
 
     /**
@@ -92,27 +80,14 @@ public class Main extends Application {
         }
         database = chosen;
         songRepository = new SongRepository(database);
-        userRepository = new UserRepository(database);
         streamRepository = new StreamRepository(database);
 
         primaryStage.setTitle("Music Player Project");
 
-        VBox loginPage = createLoginPage(); //Create the login page itself
-        VBox browsePage = createBrowsePage(); // creates page for first query
-        VBox userInfoPage = createUserInfoPage(); // creates page for second and fourth queries
-        VBox playlistsPage = createPlaylistsPage(); // creates page for third query
-        VBox adminPage = createAdminPage(); // creates page for admin queries
-        VBox logoutPage = createLogoutPage(); // creates page for logout
-
         //Displays the login page
-        scene = new Scene(loginPage, 350, 300);
-        browseScene = new Scene(browsePage, 650, 600);
-        userInfoScene = new Scene(userInfoPage, 650, 600);
-        playlistsScene = new Scene(playlistsPage, 650, 600);
-        adminScene = new Scene(adminPage, 650, 600);
-        logoutScene = new Scene(logoutPage, 650, 600);
+        loginScene = new Scene(createLoginPage(), 350, 300);
 
-        primaryStage.setScene(scene);
+        primaryStage.setScene(loginScene);
         primaryStage.show();
     }
 
@@ -156,48 +131,38 @@ public class Main extends Application {
         }
     }
 
-    //Creates the login page
+    // Creates the login page
     private VBox createLoginPage() {
-
-        //Create labels and text fields for user credentials
+        // Create labels and text fields for user credentials
         Label title = new Label("Music Player Project: name TBD");
         title.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 18));
 
         Label usernameLabel = new Label("Username");
         usernameLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
-        // stored in fields (not local variables) so logout() can clear them later
-        loginUsernameField = new TextField();
-        loginUsernameField.setPromptText("Enter your username");
+        TextField usernameField = new TextField();
+        usernameField.setPromptText("Enter your username");
 
         Label passwordLabel = new Label("Password");
         passwordLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
-        loginPasswordField = new PasswordField();
-        loginPasswordField.setPromptText("Enter your password");
+        PasswordField passwordField = new PasswordField();
+        passwordField.setPromptText("Enter your password");
 
-        loginMessageLabel = new Label();
+        Label loginMessageLabel = new Label();
 
-        //Create login button
-        Button loginButton = createLoginButton(
-                loginUsernameField,
-                loginPasswordField,
-                loginMessageLabel
-        );
+        // Create login button
+        Button loginButton = createLoginButton(usernameField, passwordField, loginMessageLabel);
 
-        //Add everything to the login page
-        //Vbox makes a vertical column for its children.
+        // Add everything to the login page
         VBox loginPage = new VBox(10);
-
         loginPage.setStyle("-fx-background-color: lightblue;");
-
         loginPage.setAlignment(Pos.CENTER);
         loginPage.setPadding(new Insets(20));
-
         loginPage.getChildren().addAll(
                 title,
                 usernameLabel,
-                loginUsernameField,
+                usernameField,
                 passwordLabel,
-                loginPasswordField,
+                passwordField,
                 loginButton,
                 loginMessageLabel
         );
@@ -205,63 +170,53 @@ public class Main extends Application {
         return loginPage;
     }
 
-    //Creates the login button and handles its event
-    private Button createLoginButton(
-            TextField usernameField,
-            PasswordField passwordField,
-            Label messageLabel) {
-
+    // Creates the login button and handles its event
+    private Button createLoginButton(TextField username, PasswordField password, Label messageLabel) {
         Button loginButton = new Button("Login");
-
         loginButton.setOnAction(new EventHandler<ActionEvent>() {
-
             @Override
             public void handle(ActionEvent event) {
-
-                String username = usernameField.getText();
-                String password = passwordField.getText();
-
-                handleLogin(username, password, messageLabel);
+                handleLogin(username.getText(), password.getText(), messageLabel);
+                if (messageLabel.getText().equals("You have been logged out")) {
+                    username.clear();
+                    password.clear();
+                    username.requestFocus();
+                }
             }
         });
 
         return loginButton;
     }
 
-    //Handles login input and credential verification
-    private void handleLogin(
-            String username,
-            String password,
-            Label messageLabel) {
-
+    // Handles login input and credential verification
+    private void handleLogin(String username, String password, Label messageLabel) {
         if (username.isEmpty() || password.isEmpty()) {
-
             messageLabel.setText("Please enter both fields.");
             return;
         }
 
-        String role;
         try {
-            role = userRepository.authenticate(username, password);
+            currentRole = UserRepository.authenticate(username, password);
         } catch (Exception e) {
             messageLabel.setText("Couldn't reach the database: " + e.getMessage());
             return;
         }
 
-        if (role == null) {
+        if (currentRole == null)
             messageLabel.setText("Incorrect username or password.");
-        } else {
-            currentUsername = username;
-            currentRole = role;
-            messageLabel.setText("");
+        else {
+            messageLabel.setText("You have been logged out");
 
-            if (role.equals("admin")) {
+            browseScene = new Scene(createBrowsePage(), 650, 600);
+            userInfoScene = new Scene(createUserInfoPage(), 650, 600);
+            playlistsScene = new Scene(createPlaylistsPage(), 650, 600);
+            logoutScene = new Scene(createLogoutPage(), 650, 600);
 
-                adminScene = new Scene(createAdminPage(), 650, 600);
-                primaryStage.setScene(adminScene);
-
-            } else {
+            if (currentRole.equals("member"))
                 primaryStage.setScene(browseScene);
+            else {
+                adminScene = new Scene(AdminPage.createAdminPage(createNavigationDropDown(), streamRepository), 650, 600);
+                primaryStage.setScene(adminScene);
             }
         }
     }
@@ -333,7 +288,6 @@ public class Main extends Application {
             new PropertyValueFactory<Song, String>("hyperLink")
         );
 
-        
         table.setItems(songsList);
         table.getColumns().addAll(
             songTitleColumn, 
@@ -420,66 +374,49 @@ public class Main extends Application {
         return userInfoPage;
     }
 
-    /**
-     * Builds one table per playlist, listing its songs.
-     *
-     * @return the playlists page
-     */
-    private VBox createPlaylistsPage() {
-        //Create the page for the third query
+    public static VBox createPlaylistsPage() {
+        // Create the page
         VBox playlistsPage = new VBox(10);
         playlistsPage.setStyle("-fx-background-color: lightblue;");
         playlistsPage.setAlignment(Pos.CENTER);
         playlistsPage.setPadding(new Insets(20));
 
+        // Add page title
         Label playlistsLabel = new Label("My Playlists");
         playlistsLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
         playlistsPage.getChildren().add(playlistsLabel);
 
-        for (Playlist playlist : playlists) { // Still need to add check for if user ID equals the current user's ID
-            Label playlistLabel = new Label(playlist.getName() + " (ID: " + playlist.getId() + ", Date Created: " + playlist.getDateCreated() + ")");
+        // Create playlist tables
+        playlists.setAll(PlaylistRepository.getPlaylists());
+        for (Playlist playlist : playlists) {
+            Label playlistLabel = new Label(playlist.getName());
             playlistsPage.getChildren().add(playlistLabel);
 
             TableView<Song> songTable = new TableView<>();
             TableColumn<Song, String> titleColumn = new TableColumn<>("Title");
             TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
             TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
-            TableColumn<Song, String> releaseDateColumn = new TableColumn<>("Release Date");
-            TableColumn<Song, String> hyperLinkColumn = new TableColumn<>("HyperLink");
+            TableColumn<Song, String> releaseColumn = new TableColumn<>("Release Date");
+            TableColumn<Song, String> urlColumn = new TableColumn<>("HyperLink");
 
-            titleColumn.setCellValueFactory(
-                new PropertyValueFactory<>("title")
-            );
-            artistColumn.setCellValueFactory(
-                new PropertyValueFactory<>("artist")
-            );
-            genreColumn.setCellValueFactory(
-                new PropertyValueFactory<>("genre")
-            );
-            releaseDateColumn.setCellValueFactory(
-                new PropertyValueFactory<>("releaseDate")
-            );
-            hyperLinkColumn.setCellValueFactory(
-                new PropertyValueFactory<>("hyperLink")
-            );
+            titleColumn.setCellValueFactory(new PropertyValueFactory<>("title"));
+            artistColumn.setCellValueFactory(new PropertyValueFactory<>("artist"));
+            genreColumn.setCellValueFactory(new PropertyValueFactory<>("genre"));
+            releaseColumn.setCellValueFactory(new PropertyValueFactory<>("releaseDate"));
+            urlColumn.setCellValueFactory(new PropertyValueFactory<>("hyperLink"));
 
-            songTable.getColumns().addAll(titleColumn, artistColumn, genreColumn, releaseDateColumn, hyperLinkColumn);
+            songTable.getColumns().addAll(titleColumn, artistColumn, genreColumn, releaseColumn, urlColumn);
             songTable.setItems(FXCollections.observableArrayList(playlist.getSongs()));
             playlistsPage.getChildren().add(songTable);
         }
 
-        Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
+        // Navigation drop down menu
+        Label navigationLabel = new Label("Navigate to:");
         ComboBox<String> dropDownMenu = createNavigationDropDown();
         playlistsPage.getChildren().addAll(navigationLabel, dropDownMenu);
 
         return playlistsPage;
     }
-
-    // moved this to the admin page class file
-    private VBox createAdminPage() {
-        return AdminPage.createAdminPage(createNavigationDropDown(), streamRepository);
-    }
-
 
     // logout logic is implemented, this will look better later
     private VBox createLogoutPage() {
@@ -488,17 +425,12 @@ public class Main extends Application {
 
     private void logout() {
         // nobody is logged in any more
-        currentUsername = null;
+        UserRepository.user_id = 0;
         currentRole = null;
 
-        loginUsernameField.clear();
-        loginPasswordField.clear();
-        loginMessageLabel.setText("You have been logged out.");
-
         // go back to the login Scene that start() built once
-        primaryStage.setScene(scene);
+        primaryStage.setScene(loginScene);
         primaryStage.sizeToScene();
-        loginUsernameField.requestFocus();
     }
 
     /**
@@ -506,7 +438,7 @@ public class Main extends Application {
      *
      * @return the navigation dropdown
      */
-    private ComboBox<String> createNavigationDropDown() {
+    private static ComboBox<String> createNavigationDropDown() {
         ComboBox<String> dropDownMenu = new ComboBox<>();
         dropDownMenu.getItems().addAll("Browse Collection", "User Info", "Playlists", "Admin", "Logout");
         dropDownMenu.setPromptText("Select an option");
@@ -524,8 +456,7 @@ public class Main extends Application {
                     break;
                 case "Admin":
                     if (!"admin".equals(currentRole)) {
-                        new Alert(Alert.AlertType.WARNING,
-                                "Only administrators can open the Admin page.").showAndWait();
+                        new Alert(Alert.AlertType.WARNING, "Only administrators can open the Admin page.").showAndWait();
                         return;
                     }
                     primaryStage.setScene(adminScene);
@@ -537,7 +468,4 @@ public class Main extends Application {
         });
         return dropDownMenu;
     }
-
 }
-
-

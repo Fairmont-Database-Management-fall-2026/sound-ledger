@@ -1,5 +1,5 @@
 import jdbc.DatabaseConnection;
-
+import javafx.scene.Scene;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -12,23 +12,7 @@ import java.sql.SQLException;
  * {@code administrator} table.
  */
 public class UserRepository {
-
-    private static final String AUTHENTICATE_SQL =
-            "SELECT a.user_id IS NOT NULL AS is_admin "
-            + "FROM user u "
-            + "LEFT JOIN administrator a ON a.user_id = u.user_id "
-            + "WHERE u.username = ? AND u.password = ?";
-
-    private final DatabaseConnection database;
-
-    /**
-     * Creates a repository that reads through the given connection source.
-     *
-     * @param database the connection provider
-     */
-    public UserRepository(DatabaseConnection database) {
-        this.database = database;
-    }
+    public static int user_id;
 
     /**
      * Authenticates a login and determines its role.
@@ -40,24 +24,25 @@ public class UserRepository {
      * @return {@code "admin"}, {@code "member"}, or {@code null} if the credentials are wrong
      * @throws SQLException if the database query fails
      */
-    public String authenticate(String username, String password) throws SQLException {
-        if (database.isOffline()) {
-            if (username.equals("admin") && password.equals("admin"))
-                return "admin";
-            if (username.equals("member") && password.equals("member"))
-                return "member";
-            return null;
-        }
+    public static String authenticate(String username, String password) throws SQLException {
+        // Login query
+        String AUTHENTICATE_SQL = "SELECT u.user_id, a.user_id IS NOT NULL AS is_admin " +
+                                  "FROM user u LEFT JOIN administrator a ON a.user_id = u.user_id " +
+                                  "WHERE u.username = ? AND u.password = ?";
 
-        try (Connection connection = database.getConnection();
+        // Sets up and executes login query
+        try (Connection connection = Main.database.getConnection();
              PreparedStatement statement = connection.prepareStatement(AUTHENTICATE_SQL)) {
             statement.setString(1, username);
             statement.setString(2, password);
 
             try (ResultSet resultSet = statement.executeQuery()) {
-                if (!resultSet.next()) {
+                // Failed login
+                if (!resultSet.next())
                     return null;
-                }
+
+                // Successful login
+                user_id = resultSet.getInt("user_id");
                 return resultSet.getBoolean("is_admin") ? "admin" : "member";
             }
         }
