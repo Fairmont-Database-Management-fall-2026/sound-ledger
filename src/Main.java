@@ -1,13 +1,10 @@
 import jdbc.DatabaseConnection;
 import javafx.application.Application;
-import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
@@ -20,7 +17,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.collections.ObservableList;
 import javafx.collections.FXCollections;
-import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
 import java.sql.Connection;
@@ -85,7 +81,7 @@ public class Main extends Application {
         primaryStage.setTitle("Music Player Project");
 
         //Displays the login page
-        loginScene = new Scene(createLoginPage(), 350, 300);
+        loginScene = new Scene(LoginPage.createLoginPage(this::onLoginSuccess), 650, 600);
 
         primaryStage.setScene(loginScene);
         primaryStage.show();
@@ -131,97 +127,25 @@ public class Main extends Application {
         }
     }
 
-    // Creates the login page
-    private VBox createLoginPage() {
-        // Create labels and text fields for user credentials
-        Label title = new Label("Music Player Project: name TBD");
-        title.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 18));
+    // Runs after LoginPage verifies the user's credentials
+    private void onLoginSuccess(String role) {
+        currentRole = role;
 
-        Label usernameLabel = new Label("Username");
-        usernameLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
-        TextField usernameField = new TextField();
-        usernameField.setPromptText("Enter your username");
+        browseScene = new Scene(createBrowsePage(), 650, 600);
+        userInfoScene = new Scene(createUserInfoPage(), 650, 600);
+        playlistsScene = new Scene(createPlaylistsPage(), 650, 600);
+        logoutScene = new Scene(createLogoutPage(), 650, 600);
 
-        Label passwordLabel = new Label("Password");
-        passwordLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
-        PasswordField passwordField = new PasswordField();
-        passwordField.setPromptText("Enter your password");
-
-        Label loginMessageLabel = new Label();
-
-        // Create login button
-        Button loginButton = createLoginButton(usernameField, passwordField, loginMessageLabel);
-
-        // Add everything to the login page
-        VBox loginPage = new VBox(10);
-        loginPage.setStyle("-fx-background-color: lightblue;");
-        loginPage.setAlignment(Pos.CENTER);
-        loginPage.setPadding(new Insets(20));
-        loginPage.getChildren().addAll(
-                title,
-                usernameLabel,
-                usernameField,
-                passwordLabel,
-                passwordField,
-                loginButton,
-                loginMessageLabel
-        );
-
-        return loginPage;
-    }
-
-    // Creates the login button and handles its event
-    private Button createLoginButton(TextField username, PasswordField password, Label messageLabel) {
-        Button loginButton = new Button("Login");
-        loginButton.setOnAction(new EventHandler<ActionEvent>() {
-            @Override
-            public void handle(ActionEvent event) {
-                handleLogin(username.getText(), password.getText(), messageLabel);
-                if (messageLabel.getText().equals("You have been logged out")) {
-                    username.clear();
-                    password.clear();
-                    username.requestFocus();
-                }
-            }
-        });
-
-        return loginButton;
-    }
-
-    // Handles login input and credential verification
-    private void handleLogin(String username, String password, Label messageLabel) {
-        if (username.isEmpty() || password.isEmpty()) {
-            messageLabel.setText("Please enter both fields.");
-            return;
-        }
-
-        try {
-            currentRole = UserRepository.authenticate(username, password);
-        } catch (Exception e) {
-            messageLabel.setText("Couldn't reach the database: " + e.getMessage());
-            return;
-        }
-
-        if (currentRole == null)
-            messageLabel.setText("Incorrect username or password.");
+        if (currentRole.equals("member"))
+            primaryStage.setScene(browseScene);
         else {
-            messageLabel.setText("You have been logged out");
-
-            browseScene = new Scene(createBrowsePage(), 650, 600);
-            userInfoScene = new Scene(createUserInfoPage(), 650, 600);
-            playlistsScene = new Scene(createPlaylistsPage(), 650, 600);
-            logoutScene = new Scene(createLogoutPage(), 650, 600);
-
-            if (currentRole.equals("member"))
-                primaryStage.setScene(browseScene);
-            else {
-                adminScene = new Scene(AdminPage.createAdminPage(createNavigationDropDown(), streamRepository), 650, 600);
-                primaryStage.setScene(adminScene);
-            }
+            adminScene = new Scene(AdminPage.createAdminPage(createNavigationDropDown(), streamRepository), 650, 600);
+            primaryStage.setScene(adminScene);
         }
     }
 
-    private VBox createBrowsePage() {
+
+    public VBox createBrowsePage() {
         //Create the page for the first set of queries
         VBox browsePage = new VBox(10);
         browsePage.setStyle("-fx-background-color: lightgreen;");
@@ -322,7 +246,7 @@ public class Main extends Application {
         return browsePage;
     }
 
-    private VBox createUserInfoPage() {
+    public VBox createUserInfoPage() {
         //Create the page for the second and fourth queries
         VBox userInfoPage = new VBox(10);
         userInfoPage.setStyle("-fx-background-color: lightcoral;");
@@ -374,7 +298,7 @@ public class Main extends Application {
         return userInfoPage;
     }
 
-    public static VBox createPlaylistsPage() {
+    public VBox createPlaylistsPage() {
         // Create the page
         VBox playlistsPage = new VBox(10);
         playlistsPage.setStyle("-fx-background-color: lightblue;");
@@ -423,7 +347,7 @@ public class Main extends Application {
         return LogoutPage.createLogoutPage(createNavigationDropDown(), this::logout);
     }
 
-    private void logout() {
+    public void logout() {
         // nobody is logged in any more
         UserRepository.user_id = 0;
         currentRole = null;
@@ -438,7 +362,7 @@ public class Main extends Application {
      *
      * @return the navigation dropdown
      */
-    private static ComboBox<String> createNavigationDropDown() {
+    public ComboBox<String> createNavigationDropDown() {
         ComboBox<String> dropDownMenu = new ComboBox<>();
         dropDownMenu.getItems().addAll("Browse Collection", "User Info", "Playlists", "Admin", "Logout");
         dropDownMenu.setPromptText("Select an option");
