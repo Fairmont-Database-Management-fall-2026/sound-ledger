@@ -1,5 +1,6 @@
 package repo;
 import jdbc.DatabaseConnection;
+import jdbc.SqlScripts;
 import obj.Song;
 
 import java.sql.Connection;
@@ -17,12 +18,7 @@ import java.util.List;
  */
 public class SongRepository {
 
-    private static final String SELECT_SONGS =
-            "SELECT s.title, IFNULL(sa.name, g.name) AS artist, s.genre, s.release, s.url "
-            + "FROM song s "
-            + "JOIN artist_has_song ahs ON ahs.song_id = s.song_id "
-            + "LEFT JOIN solo_artist sa ON sa.artist_id = ahs.artist_id "
-            + "LEFT JOIN `group` g ON g.artist_id = ahs.artist_id";
+    private static final String SELECT_SONGS = SqlScripts.load("app_songs_browse.sql");
 
     private final DatabaseConnection database;
 
@@ -67,50 +63,75 @@ public class SongRepository {
     /**
      * Searches songs by a partial match on the chosen field.
      *
-     * @param term     the text to look for
+     * @param term the text to look for
      * @param category the field to search: {@code Title}, {@code Artist}, {@code Genre}, or {@code Release Date}
      * @return matching songs
      * @throws SQLException if the database query fails
      */
     public List<Song> search(String term, String category) throws SQLException {
         if (database.isOffline()) {
-            List<Song> matches = new ArrayList<Song>();
-            String needle = term == null ? "" : term.toLowerCase();
-            for (Song song : mockSongs()) {
-                String haystack;
-                if (category.equals("Artist"))
-                    haystack = song.getArtist();
-                else if (category.equals("Genre"))
-                    haystack = song.getGenre();
-                else if (category.equals("Release Date"))
-                    haystack = song.getReleaseDate();
-                else
-                    haystack = song.getTitle();
-
-                if (haystack != null && haystack.toLowerCase().contains(needle)) {
-                    matches.add(song);
-                }
-            }
-            return matches;
+            return searchMock(term, category);
         }
 
-        String column;
-        if (category.equals("Artist"))
-            column = "IFNULL(sa.name, g.name)";
-        else if (category.equals("Genre"))
-            column = "s.genre";
-        else if (category.equals("Release Date"))
-            column = "s.release";
-        else
-            column = "s.title";
+        return query(SELECT_SONGS + " WHERE " + columnFor(category) + " LIKE ?", "%" + term + "%");
+    }
 
-        return query(SELECT_SONGS + " WHERE " + column + " LIKE ?", "%" + term + "%");
+    /**
+     * Searches the offline catalog with the same partial match used by the database query.
+     *
+     * @param term the text to look for
+     * @param category the field to search
+     * @return matching mock songs
+     */
+    private static List<Song> searchMock(String term, String category) {
+        List<Song> matches = new ArrayList<Song>();
+        String needle = term == null ? "" : term.toLowerCase();
+        for (Song song : mockSongs()) {
+            String haystack = fieldOf(song, category);
+            if (haystack != null && haystack.toLowerCase().contains(needle)) {
+                matches.add(song);
+            }
+        }
+        return matches;
+    }
+
+    /**
+     * Returns the song field that a search category refers to.
+     *
+     * @param song the song to read from
+     * @param category the search category
+     * @return the matching field value
+     */
+    private static String fieldOf(Song song, String category) {
+        if (category.equals("Artist"))
+            return song.getArtist();
+        if (category.equals("Genre"))
+            return song.getGenre();
+        if (category.equals("Release Date"))
+            return song.getReleaseDate();
+        return song.getTitle();
+    }
+
+    /**
+     * Returns the SQL column that a search category refers to.
+     *
+     * @param category the search category
+     * @return the column expression used in the WHERE clause
+     */
+    private static String columnFor(String category) {
+        if (category.equals("Artist"))
+            return "IFNULL(sa.name, g.name)";
+        if (category.equals("Genre"))
+            return "s.genre";
+        if (category.equals("Release Date"))
+            return "s.release";
+        return "s.title";
     }
 
     /**
      * Runs a song query and maps each row to a {@link Song}.
      *
-     * @param sql    the SQL statement, with {@code ?} placeholders for parameters
+     * @param sql the SQL statement, with {@code ?} placeholders for parameters
      * @param params values bound to the placeholders in order
      * @return the mapped songs
      * @throws SQLException if the database query fails

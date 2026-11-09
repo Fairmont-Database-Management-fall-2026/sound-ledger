@@ -1,6 +1,7 @@
 package repo;
 
 import jdbc.DatabaseConnection;
+import jdbc.SqlScripts;
 import obj.Playlist;
 import obj.Song;
 
@@ -21,18 +22,8 @@ import java.util.Map;
  */
 public class PlaylistRepository {
 
-    private static final String COUNT_PLAYLISTS = "SELECT COUNT(*) FROM playlist";
-
-    private static final String SELECT_PLAYLIST_SONGS =
-            "SELECT p.playlist_id, p.user_id, p.name, p.created, "
-            + "s.title, IFNULL(sa.name, g.name) AS artist, s.genre, s.release, s.url "
-            + "FROM (SELECT playlist_id, user_id, name, created FROM playlist ORDER BY playlist_id LIMIT ? OFFSET ?) p "
-            + "LEFT JOIN playlist_contains pc ON pc.playlist_id = p.playlist_id "
-            + "LEFT JOIN song s ON s.song_id = pc.song_id "
-            + "LEFT JOIN artist_has_song ahs ON ahs.song_id = s.song_id "
-            + "LEFT JOIN solo_artist sa ON sa.artist_id = ahs.artist_id "
-            + "LEFT JOIN `group` g ON g.artist_id = ahs.artist_id "
-            + "ORDER BY p.playlist_id";
+    private static final String COUNT_PLAYLISTS = SqlScripts.load("app_playlist_count.sql");
+    private static final String SELECT_PLAYLIST_SONGS = SqlScripts.load("app_playlists_with_songs.sql");
 
     private final DatabaseConnection database;
 
@@ -64,7 +55,7 @@ public class PlaylistRepository {
      * Returns one page of playlists with their songs.
      *
      * @param offset how many playlists to skip
-     * @param limit  how many playlists to return
+     * @param limit how many playlists to return
      * @return the playlists on the page, in playlist ID order
      * @throws SQLException if the database query fails
      */
@@ -80,20 +71,54 @@ public class PlaylistRepository {
                     int playlistId = resultSet.getInt("playlist_id");
                     Playlist playlist = playlists.get(playlistId);
                     if (playlist == null) {
-                        playlist = new Playlist(resultSet.getString("name"), playlistId,
-                                resultSet.getInt("user_id"), resultSet.getString("created"), new ArrayList<>());
+                        // If the playlist is not yet in the map, create a new one
+                        playlist = readPlaylistHeader(resultSet, playlistId);
                         playlists.put(playlistId, playlist);
                     }
-
-                    String title = resultSet.getString("title");
-                    if (title != null) { // empty playlists come back with no song columns
-                        playlist.addSong(new Song(title, resultSet.getString("artist"), resultSet.getString("genre"),
-                                resultSet.getString("release"), resultSet.getString("url")));
-                    }
+                    addSongFromRow(playlist, resultSet);
                 }
             }
         }
 
         return new ArrayList<>(playlists.values());
+    }
+
+    /**
+     * Builds an empty playlist from the playlist columns of the current row.
+     *
+     * @param resultSet a result set positioned on a row
+     * @param playlistId the ID of the playlist on that row
+     * @return a playlist with no songs yet
+     * @throws SQLException if a column cannot be read
+     */
+    private static Playlist readPlaylistHeader(ResultSet resultSet, int playlistId) throws SQLException {
+        return new Playlist(resultSet.getString("name"), playlistId,
+                resultSet.getInt("user_id"), resultSet.getString("created"), new ArrayList<>());
+    }
+
+    /**
+     * Adds the song on the current row to the playlist, if the row has one.
+     *
+     * @param playlist the playlist to add to
+     * @param resultSet a result set positioned on a row
+     * @throws SQLException if a column cannot be read
+     */
+    private static void addSongFromRow(Playlist playlist, ResultSet resultSet) throws SQLException {
+        String title = resultSet.getString("title");
+        if (title != null) { // empty playlists come back with no song columns
+            playlist.addSong(readSong(resultSet));
+        }
+    }
+
+    /**
+     * Maps the current row of a result set to a {@link Song}.
+     *
+     * @param resultSet a result set positioned on a row
+     * @return the song for that row
+     * @throws SQLException if a column cannot be read
+     */
+    private static Song readSong(ResultSet resultSet) throws SQLException {
+        return new Song(resultSet.getString("title"), resultSet.getString("artist"), resultSet.getString("genre"),
+                resultSet.getString("release"), resultSet.getString("url"));
     }
 }

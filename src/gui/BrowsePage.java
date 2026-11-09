@@ -2,8 +2,6 @@ package gui;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -12,9 +10,6 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontPosture;
-import javafx.scene.text.FontWeight;
 import obj.Song;
 import repo.SongRepository;
 
@@ -30,71 +25,41 @@ public class BrowsePage {
      * @return the browse page
      */
     public static VBox create(SongRepository songRepository, Navigator navigator) {
-        VBox browsePage = new VBox(10);
-        browsePage.setStyle("-fx-background-color: lightgreen;");
-        browsePage.setAlignment(Pos.CENTER);
-        browsePage.setPadding(new Insets(20));
+        VBox browsePage = PageLayout.page("lightgreen");
 
-        Label browseLabel = new Label("Browse Collection");
-        browseLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
-
-        Label searchLabel = new Label("Search");
-        searchLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
+        /* Create the header and search section labels */
+        Label browseLabel = PageLayout.heading("Browse Collection", 16);
+        Label searchLabel = PageLayout.heading("Search", 12);
+        
+        /* Create the search input field and category dropdown */
         TextField searchField = new TextField();
         searchField.setPromptText("Enter your search term");
+
+        /* Create the search category dropdown */
         ComboBox<String> searchCategoryComboBox = new ComboBox<>();
         searchCategoryComboBox.getItems().addAll("Title", "Artist", "Genre", "Release Date");
         searchCategoryComboBox.setPromptText("Select category");
         searchCategoryComboBox.setValue("Title");
-
+        
         Label dbMessageLabel = new Label();
-
+    
         ObservableList<Song> songsList = FXCollections.observableArrayList();
 
+        /* Create the search button and its action handler */
         Button searchButton = new Button("Search");
-        searchButton.setOnAction(event -> {
-            String term = searchField.getText();
-            String category = searchCategoryComboBox.getValue();
-            try {
-                songsList.setAll(songRepository.search(term, category));
-                dbMessageLabel.setText("");
-            } catch (Exception e) {
-                dbMessageLabel.setText("Search failed: " + e.getMessage());
-            }
-        });
+        searchButton.setOnAction(event -> runSearch(songRepository, songsList, dbMessageLabel,
+                searchField.getText(), searchCategoryComboBox.getValue()));
 
+        /* Create the results table and load the full song list */
         TableView<Song> table = new TableView<>();
-        //Please don't get rid of <> in a commit my maven build, it ensures type safety for the TableView columns
-        TableColumn<Song, String> songTitleColumn = new TableColumn<>("Song Title");
-        TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
-        TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
-        TableColumn<Song, String> releaseDateColumn = new TableColumn<>("Release Date");
-        TableColumn<Song, String> hyperLinkColumn = new TableColumn<>("Hyperlink");
-
-        songTitleColumn.setMinWidth(150);
-        artistColumn.setMinWidth(150);
-        genreColumn.setMinWidth(100);
-        releaseDateColumn.setMinWidth(100);
-        hyperLinkColumn.setMinWidth(200);
-
-        songTitleColumn.setCellValueFactory(new PropertyValueFactory<Song, String>("title"));
-        artistColumn.setCellValueFactory(new PropertyValueFactory<Song, String>("artist"));
-        genreColumn.setCellValueFactory(new PropertyValueFactory<Song, String>("genre"));
-        releaseDateColumn.setCellValueFactory(new PropertyValueFactory<Song, String>("releaseDate"));
-        hyperLinkColumn.setCellValueFactory(new PropertyValueFactory<Song, String>("hyperLink"));
-
         table.setItems(songsList);
-        table.getColumns().addAll(List.of(songTitleColumn, artistColumn, genreColumn, releaseDateColumn, hyperLinkColumn));
-
-        // pull the full song list from the DB the first time this page is built
-        try {
-            songsList.setAll(songRepository.getAllSongs());
-        } catch (Exception e) {
-            dbMessageLabel.setText("Couldn't load songs: " + e.getMessage());
-        }
-
-        Label navigationLabel = new Label("Navigate to:");
-        ComboBox<String> dropDownMenu = navigator.createDropDown();
+        table.getColumns().addAll(List.of(
+                songColumn("Song Title", "title", 150),
+                songColumn("Artist", "artist", 150),
+                songColumn("Genre", "genre", 100),
+                songColumn("Release Date", "releaseDate", 100),
+                songColumn("Hyperlink", "hyperLink", 200)));
+        loadAllSongs(songRepository, songsList, dbMessageLabel);
 
         browsePage.getChildren().addAll(
                 browseLabel,
@@ -103,10 +68,60 @@ public class BrowsePage {
                 searchCategoryComboBox,
                 searchButton,
                 dbMessageLabel,
-                table,
-                navigationLabel,
-                dropDownMenu);
+                table);
+        browsePage.getChildren().addAll(PageLayout.navigation(navigator));
 
         return browsePage;
+    }
+
+    /**
+     * Searches the songs and shows the matches, or an error message if the search fails.
+     *
+     * @param songRepository used to run the search
+     * @param songsList the list backing the table
+     * @param dbMessageLabel shows any error message
+     * @param term the text to search for
+     * @param category the field to search
+     */
+    private static void runSearch(SongRepository songRepository, ObservableList<Song> songsList,
+                                  Label dbMessageLabel, String term, String category) {
+        try {
+            songsList.setAll(songRepository.search(term, category));
+            dbMessageLabel.setText("");
+        } catch (Exception e) { /* Handle any exceptions that occur during the search */
+            dbMessageLabel.setText("Search failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Fills the table with every song, or shows an error message if loading fails.
+     *
+     * @param songRepository used to load the songs
+     * @param songsList the list backing the table
+     * @param dbMessageLabel shows any error message
+     */
+    private static void loadAllSongs(SongRepository songRepository, ObservableList<Song> songsList,
+                                     Label dbMessageLabel) {
+        try {
+            songsList.setAll(songRepository.getAllSongs());
+        } catch (Exception e) {
+            dbMessageLabel.setText("Couldn't load songs: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Creates a table column that shows one property of a song.
+     *
+     * @param header the column heading
+     * @param property the {@link Song} property name to display
+     * @param minWidth the minimum column width
+     * @return the configured column
+     */
+    private static TableColumn<Song, String> songColumn(String header, String property, double minWidth) {
+        //Please don't get rid of <> in a commit my maven build, it ensures type safety for the TableView columns
+        TableColumn<Song, String> column = new TableColumn<>(header);
+        column.setMinWidth(minWidth);
+        column.setCellValueFactory(new PropertyValueFactory<Song, String>(property));
+        return column;
     }
 }

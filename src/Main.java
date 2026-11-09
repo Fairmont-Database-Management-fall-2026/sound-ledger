@@ -13,6 +13,7 @@ import gui.PlaylistsPage;
 import gui.UserInfoPage;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
@@ -50,15 +51,38 @@ public class Main extends Application {
         primaryStage.setTitle("Music Player Project");
 
         Navigator navigator = new Navigator(primaryStage);
-        navigator.register(Navigator.BROWSE, new Scene(BrowsePage.create(songRepository, navigator), 650, 600));
-        navigator.register(Navigator.USER_INFO, new Scene(UserInfoPage.create(navigator), 650, 600));
-        navigator.register(Navigator.PLAYLISTS, new Scene(PlaylistsPage.create(playlistRepository, navigator), 650, 600));
-        navigator.register(Navigator.ADMIN,
-                new Scene(AdminPage.createAdminPage(navigator.createDropDown(), streamRepository), 650, 600));
-        navigator.register(Navigator.LOGOUT, new Scene(LogoutPage.create(navigator), 650, 600));
+        registerPages(navigator, songRepository, streamRepository, playlistRepository);
 
         primaryStage.setScene(new Scene(LoginPage.create(userRepository, navigator), 350, 300));
         primaryStage.show();
+    }
+
+    /**
+     * Builds every page and registers it with the navigator.
+     *
+     * @param navigator the navigator that switches between pages
+     * @param songRepository used by the browse page
+     * @param streamRepository used by the admin page
+     * @param playlistRepository used by the playlists page
+     */
+    private static void registerPages(Navigator navigator, SongRepository songRepository,
+                                      StreamRepository streamRepository, PlaylistRepository playlistRepository) {
+        navigator.register(Navigator.BROWSE, pageScene(BrowsePage.create(songRepository, navigator)));
+        navigator.register(Navigator.USER_INFO, pageScene(UserInfoPage.create(navigator)));
+        navigator.register(Navigator.PLAYLISTS, pageScene(PlaylistsPage.create(playlistRepository, navigator)));
+        navigator.register(Navigator.ADMIN,
+                pageScene(AdminPage.createAdminPage(navigator.createDropDown(), streamRepository)));
+        navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator)));
+    }
+
+    /**
+     * Wraps a page in a scene at the standard page size.
+     *
+     * @param root the page to show
+     * @return a scene that holds the page
+     */
+    private static Scene pageScene(Parent root) {
+        return new Scene(root, 650, 600);
     }
 
 }

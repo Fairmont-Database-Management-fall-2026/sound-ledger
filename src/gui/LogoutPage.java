@@ -1,13 +1,7 @@
 package gui;
 
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontPosture;
-import javafx.scene.text.FontWeight;
 
 public class LogoutPage {
 
@@ -18,20 +12,21 @@ public class LogoutPage {
      * @return the logout page
      */
     public static VBox create(Navigator navigator) {
-        VBox logoutPage = new VBox(10);
-        logoutPage.setStyle("-fx-background-color: lightyellow;");
-        logoutPage.setAlignment(Pos.CENTER);
-        logoutPage.setPadding(new Insets(20));
+        /* Create the layout for the logout page */
+        VBox logoutPage = PageLayout.page("lightyellow");
 
-        Label logoutLabel = new Label("Logout");
-        logoutLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
+        /* Create the title label for the logout page */
+        Label logoutLabel = PageLayout.heading("Logout", 16);
         logoutPage.getChildren().add(logoutLabel);
 
-        // Implement logic for logging out here
+        /* TODO: Implement logic for logging out here */
 
-        Label navigationLabel = new Label("Navigate to:");
-        ComboBox<String> dropDownMenu = navigator.createDropDown();
-        logoutPage.getChildren().addAll(navigationLabel, dropDownMenu);
+        /* Create the logout message label */
+        Label logoutMessageLabel = new Label("You have been logged out.");
+        logoutPage.getChildren().add(logoutMessageLabel);
+
+        /* Add the navigation label and dropdown menu */
+        logoutPage.getChildren().addAll(PageLayout.navigation(navigator));
 
         return logoutPage;
     }

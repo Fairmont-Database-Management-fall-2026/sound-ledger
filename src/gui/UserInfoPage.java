@@ -2,20 +2,14 @@ package gui;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontPosture;
-import javafx.scene.text.FontWeight;
-import obj.Song;
 import obj.Stream;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,48 +23,83 @@ public class UserInfoPage {
      * @return the user info page
      */
     public static VBox create(Navigator navigator) {
-        VBox userInfoPage = new VBox(10);
-        userInfoPage.setStyle("-fx-background-color: lightcoral;");
-        userInfoPage.setAlignment(Pos.CENTER);
-        userInfoPage.setPadding(new Insets(20));
+        VBox userInfoPage = PageLayout.page("lightcoral");
 
-        Label userInfoLabel = new Label("Streaming History");
-        userInfoLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
+        /* Add the streaming history label */
+        Label userInfoLabel = PageLayout.heading("Streaming History", 16);
         userInfoPage.getChildren().add(userInfoLabel);
 
-        // stream history is not loaded from the database yet
+        /* Initialize the stream history list and build its table */
         ObservableList<Stream> streams = FXCollections.observableArrayList();
+        userInfoPage.getChildren().add(buildStreamTable(streams));
 
-        TableView<Stream> streamTable = new TableView<>();
-        TableColumn<Stream, String> songNameColumn = new TableColumn<>("Song Name");
-        TableColumn<Stream, String> timestampColumn = new TableColumn<>("Timestamp");
-
-        songNameColumn.setCellValueFactory(new PropertyValueFactory<Stream, String>("songName"));
-        timestampColumn.setCellValueFactory(new PropertyValueFactory<Stream, String>("timestamp"));
-
-        streamTable.getColumns().addAll(List.of(songNameColumn, timestampColumn));
-        streamTable.setItems(streams);
-        userInfoPage.getChildren().add(streamTable);
-
-        Label favoriteArtistLabel = new Label("Favorite Artists");
-        favoriteArtistLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
+        /* Add the favorite artists label */
+        Label favoriteArtistLabel = PageLayout.heading("Favorite Artists", 16);
         userInfoPage.getChildren().add(favoriteArtistLabel);
 
-        Map<String, Integer> artistCount = new HashMap<>();
-        for (Stream stream : streams) {
-            Song song = stream.getSong();
-            String artist = song.getArtist();
-            artistCount.put(artist, artistCount.getOrDefault(artist, 0) + 1);
-        }
-        for (Map.Entry<String, Integer> entry : artistCount.entrySet()) {
-            Label artistLabel = new Label(entry.getKey() + " (" + entry.getValue() + ")");
-            userInfoPage.getChildren().add(artistLabel);
-        }
+        /* Display the favorite artists and their stream counts */
+        userInfoPage.getChildren().addAll(artistLabels(streams));
 
-        Label navigationLabel = new Label("Navigate to:");
-        ComboBox<String> dropDownMenu = navigator.createDropDown();
-        userInfoPage.getChildren().addAll(navigationLabel, dropDownMenu);
+        /* Add the navigation label and drop-down menu */
+        userInfoPage.getChildren().addAll(PageLayout.navigation(navigator));
 
         return userInfoPage;
+    }
+
+    /**
+     * Builds the table that lists the streaming history.
+     *
+     * @param streams the streams to show
+     * @return the stream table
+     */
+    private static TableView<Stream> buildStreamTable(ObservableList<Stream> streams) {
+        TableView<Stream> streamTable = new TableView<>();
+        streamTable.getColumns().addAll(List.of(
+                streamColumn("Song Name", "songName"),
+                streamColumn("Timestamp", "timestamp")));
+        streamTable.setItems(streams);
+        return streamTable;
+    }
+
+    /**
+     * Creates a table column that shows one property of a stream.
+     *
+     * @param header the column heading
+     * @param property the {@link Stream} property name to display
+     * @return the configured column
+     */
+    private static TableColumn<Stream, String> streamColumn(String header, String property) {
+        TableColumn<Stream, String> column = new TableColumn<>(header);
+        column.setCellValueFactory(new PropertyValueFactory<Stream, String>(property));
+        return column;
+    }
+
+    /**
+     * Builds one label per artist showing how many streams that artist has.
+     *
+     * @param streams the streams to count
+     * @return the artist labels
+     */
+    private static List<Label> artistLabels(List<Stream> streams) {
+        List<Label> labels = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : countStreamsByArtist(streams).entrySet()) {
+            labels.add(new Label(entry.getKey() + " (" + entry.getValue() + ")"));
+        }
+        return labels;
+    }
+
+    /**
+     * Counts the streams for each artist.
+     *
+     * @param streams the streams to count
+     * @return a map from artist name to stream count
+     */
+    private static Map<String, Integer> countStreamsByArtist(List<Stream> streams) {
+        Map<String, Integer> artistCount = new HashMap<>();
+        for (Stream stream : streams) {
+            String artist = stream.getSong().getArtist();
+            artistCount.put(artist, artistCount.getOrDefault(artist, 0) + 1);
+        }
+        return artistCount;
     }
 }

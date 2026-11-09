@@ -173,8 +173,8 @@ Status as of October 26, 2026. Phase I and Phase II design work has been complet
     - Partial: the page shows hardcoded mock playlists, not the signed-in member's playlists from the database.
   - [ ] Member: view the artists the member listens to most frequently.
     - Partial: the page counts artists from the in-memory history list and does not sort them or read from the database.
-  - [x] Administrator: view the members who have streamed a particular song (`scripts/admin_members_by_song.sql`; set `@song_id`).
-  - [x] Administrator: view the hourly streaming trend for the last 24 hours (`scripts/admin_hourly_streams_24h.sql`).
+  - [x] Administrator: view the members who have streamed a particular song (`src/scripts/admin_members_by_song.sql`; bind `song_id`).
+  - [x] Administrator: view the hourly streaming trend for the last 24 hours (`src/scripts/admin_hourly_streams_24h.sql`; bind `start_time`).
   - [x] Administrator: view the top ten songs by streams in the last month (`StreamRepository.getTopSongsLastMonth`, Admin Panel tab).
   - [x] Administrator: view the most popular artists ranked by streams (`StreamRepository.getTopArtists`, Admin Panel tab).
 - Implement and test the required transactions: mock song streaming with timestamp recording; create/delete playlists and add/remove songs; update a member profile; add/remove members; and add/remove or edit songs, albums, and artists as an administrator.

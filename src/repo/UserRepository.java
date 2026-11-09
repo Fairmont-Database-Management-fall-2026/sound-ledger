@@ -1,5 +1,6 @@
 package repo;
 import jdbc.DatabaseConnection;
+import jdbc.SqlScripts;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,11 +15,7 @@ import java.sql.SQLException;
  */
 public class UserRepository {
 
-    private static final String AUTHENTICATE_SQL =
-            "SELECT a.user_id IS NOT NULL AS is_admin "
-            + "FROM user u "
-            + "LEFT JOIN administrator a ON a.user_id = u.user_id "
-            + "WHERE u.username = ? AND u.password = ?";
+    private static final String AUTHENTICATE_SQL = SqlScripts.load("app_user_authenticate.sql");
 
     private final DatabaseConnection database;
 
@@ -29,6 +26,21 @@ public class UserRepository {
      */
     public UserRepository(DatabaseConnection database) {
         this.database = database;
+    }
+
+    /**
+     * Returns the role for an offline test account.
+     *
+     * @param username the login name
+     * @param password the password
+     * @return {@code "admin"}, {@code "member"}, or {@code null} for unknown credentials
+     */
+    private static String mockRole(String username, String password) {
+        if (username.equals("admin") && password.equals("admin"))
+            return "admin";
+        if (username.equals("member") && password.equals("member"))
+            return "member";
+        return null;
     }
 
     /**
@@ -43,11 +55,7 @@ public class UserRepository {
      */
     public String authenticate(String username, String password) throws SQLException {
         if (database.isOffline()) {
-            if (username.equals("admin") && password.equals("admin"))
-                return "admin";
-            if (username.equals("member") && password.equals("member"))
-                return "member";
-            return null;
+            return mockRole(username, password);
         }
 
         try (Connection connection = database.getConnection();

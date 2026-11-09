@@ -1,20 +1,15 @@
 package gui;
 
 import javafx.collections.FXCollections;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontPosture;
-import javafx.scene.text.FontWeight;
 import obj.Playlist;
 import obj.Song;
 import repo.PlaylistRepository;
@@ -33,18 +28,16 @@ public class PlaylistsPage {
      * @return the playlists page
      */
     public static VBox create(PlaylistRepository playlistRepository, Navigator navigator) {
-        VBox playlistsPage = new VBox(10);
-        playlistsPage.setStyle("-fx-background-color: lightblue;");
-        playlistsPage.setAlignment(Pos.CENTER);
-        playlistsPage.setPadding(new Insets(20));
-
-        Label playlistsLabel = new Label("My Playlists");
-        playlistsLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
+        /* Create the layout and title label for the playlists page */
+        VBox playlistsPage = PageLayout.page("lightblue");
+        Label playlistsLabel = PageLayout.heading("My Playlists", 16);
         playlistsPage.getChildren().add(playlistsLabel);
 
+        /*  Pagination setup */
         int pageSize = 5;
         int[] page = {0};
 
+        /* Create the container for the playlist entries */
         VBox entries = new VBox(10);
         entries.setAlignment(Pos.CENTER);
         Label countLabel = new Label();
@@ -54,60 +47,89 @@ public class PlaylistsPage {
         pager.setAlignment(Pos.CENTER);
         playlistsPage.getChildren().addAll(entries, pager);
 
-        Runnable showPage = () -> {
+        Runnable showPage = () -> { /* Show the current page of playlists */
             try {
+                /* Get the total number of playlists and calculate the page count */
                 int total = playlistRepository.getPlaylistCount();
                 int pageCount = Math.max(1, (total + pageSize - 1) / pageSize);
                 page[0] = Math.min(page[0], pageCount - 1);
                 List<Playlist> playlists = playlistRepository.getPlaylistPage(page[0] * pageSize, pageSize);
-
+                
                 List<Node> rows = new ArrayList<>();
                 for (Playlist playlist : playlists) { // Still need to add check for if user ID equals the current user's ID
-                    Label playlistLabel = new Label(playlist.getName() + " (ID: " + playlist.getId() + ", Date Created: " + playlist.getDateCreated() + ")");
-                    rows.add(playlistLabel);
-
-            TableView<Song> songTable = new TableView<>();
-            TableColumn<Song, String> titleColumn = new TableColumn<>("Title");
-            TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
-            TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
-            TableColumn<Song, String> releaseDateColumn = new TableColumn<>("Release Date");
-            TableColumn<Song, String> hyperLinkColumn = new TableColumn<>("HyperLink");
-
-            titleColumn.setCellValueFactory(new PropertyValueFactory<>("title"));
-            artistColumn.setCellValueFactory(new PropertyValueFactory<>("artist"));
-            genreColumn.setCellValueFactory(new PropertyValueFactory<>("genre"));
-            releaseDateColumn.setCellValueFactory(new PropertyValueFactory<>("releaseDate"));
-            hyperLinkColumn.setCellValueFactory(new PropertyValueFactory<>("hyperLink"));
-
-            songTable.getColumns().addAll(List.of(titleColumn, artistColumn, genreColumn, releaseDateColumn, hyperLinkColumn));
-            songTable.setItems(FXCollections.observableArrayList(playlist.getSongs()));
-                    rows.add(songTable);
+                    rows.add(playlistHeading(playlist));
+                    
+                    rows.add(songTable(playlist.getSongs()));
                 }
                 entries.getChildren().setAll(rows);
                 countLabel.setText("Page " + (page[0] + 1) + " of " + pageCount + " (" + total + " playlists)");
                 previousButton.setDisable(page[0] == 0);
                 nextButton.setDisable(page[0] >= pageCount - 1);
-            } catch (SQLException e) {
+            } catch (SQLException e) { 
                 entries.getChildren().setAll(new Label("Couldn't load playlists: " + e.getMessage()));
                 countLabel.setText("");
                 previousButton.setDisable(true);
                 nextButton.setDisable(true);
             }
         };
+        /* Set up the navigation buttons */
         previousButton.setOnAction(event -> {
             page[0]--;
             showPage.run();
         });
+        /* Set up the next button */
         nextButton.setOnAction(event -> {
             page[0]++;
             showPage.run();
         });
+        /* Show the initial page */
         showPage.run();
 
-        Label navigationLabel = new Label("Navigate to:");
-        ComboBox<String> dropDownMenu = navigator.createDropDown();
-        playlistsPage.getChildren().addAll(navigationLabel, dropDownMenu);
+        /* Add the navigation label and drop-down menu */
+        playlistsPage.getChildren().addAll(PageLayout.navigation(navigator));
 
         return playlistsPage;
+    }
+
+    /**
+     * Builds the heading label for a playlist.
+     *
+     * @param playlist the playlist to describe
+     * @return the heading label
+     */
+    private static Label playlistHeading(Playlist playlist) {
+        return new Label(playlist.getName() + " (ID: " + playlist.getId()
+                + ", Date Created: " + playlist.getDateCreated() + ")");
+    }
+
+    /**
+     * Builds a table listing the songs in a playlist.
+     *
+     * @param songs the songs to show
+     * @return the song table
+     */
+    private static TableView<Song> songTable(List<Song> songs) {
+        TableView<Song> songTable = new TableView<>();
+        songTable.getColumns().addAll(List.of(
+                songColumn("Title", "title"),
+                songColumn("Artist", "artist"),
+                songColumn("Genre", "genre"),
+                songColumn("Release Date", "releaseDate"),
+                songColumn("HyperLink", "hyperLink")));
+        songTable.setItems(FXCollections.observableArrayList(songs));
+        return songTable;
+    }
+
+    /**
+     * Creates a table column that shows one property of a song.
+     *
+     * @param header the column heading
+     * @param property the {@link Song} property name to display
+     * @return the configured column
+     */
+    private static TableColumn<Song, String> songColumn(String header, String property) {
+        TableColumn<Song, String> column = new TableColumn<>(header);
+        column.setCellValueFactory(new PropertyValueFactory<>(property));
+        return column;
     }
 }

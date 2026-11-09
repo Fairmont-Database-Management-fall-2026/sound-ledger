@@ -8,15 +8,33 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Switches the stage between registered page scenes.
+ * Switches the stage between registered page scenes. Provides a dropdown for navigation.
  */
 public class Navigator {
-
+    /**
+     * Navigation option for the browse page.
+     */
     public static final String BROWSE = "Browse Collection";
-    public static final String USER_INFO = "User Info";
-    public static final String PLAYLISTS = "Playlists";
-    public static final String ADMIN = "Admin";
+
+    /**
+     * Navigation option for the logout page.
+     */
     public static final String LOGOUT = "Logout";
+
+    /**
+     * Navigation option for the user info page.
+     */
+    public static final String USER_INFO = "User Info";
+
+    /**
+     * Navigation option for the playlists page.
+     */
+    public static final String PLAYLISTS = "Playlists";
+
+    /**
+     * Navigation option for the admin page.
+     */
+    public static final String ADMIN = "Admin";
 
     private final Stage stage;
     private final Map<String, Scene> scenes = new HashMap<>();

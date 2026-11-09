@@ -44,6 +44,14 @@
         <!-- using src/ directly instead of src/main/java -->
         <sourceDirectory>src</sourceDirectory>
 
+        <!-- copies the SQL files in src/scripts to scripts/ on the classpath -->
+        <resources>
+            <resource>
+                <directory>src/scripts</directory>
+                <targetPath>scripts</targetPath>
+            </resource>
+        </resources>
+
         <plugins>
             <plugin>
                 <groupId>org.openjfx</groupId>
