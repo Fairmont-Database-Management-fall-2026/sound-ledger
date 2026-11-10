@@ -1,54 +1,26 @@
 import jdbc.DatabaseConnection;
+import repo.PlaylistRepository;
+import repo.SongRepository;
+import repo.StreamRepository;
+import repo.UserRepository;
+import gui.AdminPage;
+import gui.BrowsePage;
+import gui.DatabaseChooser;
+import gui.LoginPage;
+import gui.LogoutPage;
+import gui.Navigator;
+import gui.PlaylistsPage;
+import gui.UserInfoPage;
 import javafx.application.Application;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
-import javafx.scene.layout.VBox;
-import javafx.scene.text.Font;
-import javafx.scene.text.FontPosture;
-import javafx.scene.text.FontWeight;
-import javafx.stage.Stage;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.TableView;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.collections.ObservableList;
-import javafx.collections.FXCollections;
-
-import java.sql.Connection;
-import java.sql.SQLException;
 import javafx.application.Platform;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
 
 /**
- * JavaFX entry point. Builds one scene per page and switches between them.
+ * JavaFX entry point. Connects to a database and shows the pages from the gui package.
  */
 public class Main extends Application {
-
-    private static Stage primaryStage;
-    private static Scene loginScene;
-    private static Scene browseScene;
-    private static Scene userInfoScene;
-    private static Scene playlistsScene;
-    private static Scene adminScene;
-    private static Scene logoutScene;
-
-    public static DatabaseConnection database;
-    private SongRepository songRepository;
-    private StreamRepository streamRepository;
-
-    // Role of the user currently logged in
-    private static String currentRole;
-
-    // Gets filled in from the database
-    private static ObservableList<Song> songsList = FXCollections.observableArrayList();
-    public static ObservableList<Playlist> playlists = FXCollections.observableArrayList();
-    public static ObservableList<Stream> streams = FXCollections.observableArrayList();
 
     /**
      * Launches the JavaFX application.
@@ -60,287 +32,59 @@ public class Main extends Application {
     }
 
     /**
-     * Builds every page up front and shows the login scene.
+     * Connects to a database, builds every page up front, and shows the login scene.
      *
      * @param primaryStage the window provided by the JavaFX runtime
      */
     @Override
     public void start(Stage primaryStage) {
-        Main.primaryStage = primaryStage;
-
-        DatabaseConnection chosen = chooseDatabase();
-        if (chosen == null) {
+        DatabaseConnection database = DatabaseChooser.choose();
+        if (database == null) {
             Platform.exit();
             return;
         }
-        database = chosen;
-        songRepository = new SongRepository(database);
-        streamRepository = new StreamRepository(database);
+        SongRepository songRepository = new SongRepository(database);
+        UserRepository userRepository = new UserRepository(database);
+        StreamRepository streamRepository = new StreamRepository(database);
+        PlaylistRepository playlistRepository = new PlaylistRepository(database);
 
         primaryStage.setTitle("Music Player Project");
 
-        //Displays the login page
-        loginScene = new Scene(LoginPage.createLoginPage(this::onLoginSuccess), 650, 600);
+        Navigator navigator = new Navigator(primaryStage);
+        registerPages(navigator, songRepository, streamRepository, playlistRepository);
 
-        primaryStage.setScene(loginScene);
+        primaryStage.setScene(new Scene(LoginPage.create(userRepository, navigator), 350, 300));
         primaryStage.show();
     }
 
     /**
-     * Asks which database to use and repeats until one can be reached or the user quits.
+     * Builds every page and registers it with the navigator.
      *
-     * @return the connected database, or {@code null} if the user quits
+     * @param navigator the navigator that switches between pages
+     * @param songRepository used by the browse page
+     * @param streamRepository used by the admin page
+     * @param playlistRepository used by the playlists page
      */
-    private DatabaseConnection chooseDatabase() {
-        ButtonType awsButton = new ButtonType("Landen's AWS");
-        ButtonType localButton = new ButtonType("Local instance");
-        ButtonType quitButton = new ButtonType("Quit", ButtonBar.ButtonData.CANCEL_CLOSE);
-
-        while (true) {
-            Alert choice = new Alert(Alert.AlertType.NONE,
-                    "Which database should the app use?", awsButton, localButton, quitButton);
-            choice.setTitle("Database");
-            choice.setHeaderText("Select a database");
-            choice.setResizable(true);
-            choice.getDialogPane().setMinWidth(480);
-            ButtonType selected = choice.showAndWait().orElse(quitButton);
-
-            if (selected == quitButton) {
-                return null;
-            }
-
-            DatabaseConnection.Target target = selected == localButton
-                    ? DatabaseConnection.Target.LOCAL
-                    : DatabaseConnection.Target.AWS;
-            DatabaseConnection candidate = new DatabaseConnection(target);
-
-            try (Connection ignored = candidate.getConnection()) {
-                return candidate;
-            } catch (SQLException | IllegalStateException e) {
-                Alert error = new Alert(Alert.AlertType.ERROR, e.getMessage());
-                error.setTitle("Connection failed");
-                error.setHeaderText("Could not connect to "
-                        + (target == DatabaseConnection.Target.LOCAL ? "the local instance" : "Landen's AWS"));
-                error.showAndWait();
-            }
-        }
-    }
-
-    // Runs after LoginPage verifies the user's credentials
-    private void onLoginSuccess(String role) {
-        currentRole = role;
-
-        browseScene = new Scene(createBrowsePage(), 650, 600);
-        userInfoScene = new Scene(createUserInfoPage(), 650, 600);
-        playlistsScene = new Scene(createPlaylistsPage(), 650, 600);
-        logoutScene = new Scene(createLogoutPage(), 650, 600);
-
-        if (currentRole.equals("member"))
-            primaryStage.setScene(browseScene);
-        else {
-            adminScene = new Scene(AdminPage.createAdminPage(createNavigationDropDown(), streamRepository), 650, 600);
-            primaryStage.setScene(adminScene);
-        }
-    }
-
-
-    public VBox createBrowsePage() {
-        //Create the page for the first set of queries
-        VBox browsePage = new VBox(10);
-        browsePage.setStyle("-fx-background-color: lightgreen;");
-        browsePage.setAlignment(Pos.CENTER);
-        browsePage.setPadding(new Insets(20));
-
-        Label browseLabel = new Label("Browse Collection");
-        browseLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
-
-        Label searchLabel = new Label("Search");
-        searchLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 12));
-        TextField searchField = new TextField();
-        searchField.setPromptText("Enter your search term");
-        ComboBox<String> searchCategoryComboBox = new ComboBox<>();
-        searchCategoryComboBox.getItems().addAll("Title", "Artist", "Genre", "Release Date", "Browse All Awards");
-        searchCategoryComboBox.setPromptText("Select category");
-        searchCategoryComboBox.setValue("Title");
-
-        Label dbMessageLabel = new Label();
-
-        Button searchButton = new Button("Search");
-        searchButton.setOnAction(event -> {
-            String term = searchField.getText();
-            String category = searchCategoryComboBox.getValue();
-            try {
-                songsList.setAll(songRepository.search(term, category));
-                dbMessageLabel.setText("");
-            } catch (Exception e) {
-                dbMessageLabel.setText("Search failed: " + e.getMessage());
-            }
-        });
-
-        TableView<Song> table = new TableView<>();
-        //Please don't get rid of <> in a commit my maven build, it ensures type safety for the TableView columns
-        TableColumn<Song, String> songTitleColumn = new TableColumn<>("Song Title");
-        TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
-        TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
-        TableColumn<Song, String> releaseDateColumn = new TableColumn<>("Release Date");
-        TableColumn<Song, String> awardColumn = new TableColumn<>("Award");
-        TableColumn<Song, String> hyperLinkColumn = new TableColumn<>("Hyperlink");
-
-        songTitleColumn.setMinWidth(150);
-        artistColumn.setMinWidth(150);
-        genreColumn.setMinWidth(100);
-        releaseDateColumn.setMinWidth(100);
-        hyperLinkColumn.setMinWidth(200);
-        awardColumn.setMinWidth(100);
-        songTitleColumn.setCellValueFactory(
-            new PropertyValueFactory<Song, String>("title")
-        );
-        artistColumn.setCellValueFactory(
-            new PropertyValueFactory<Song, String>("artist")
-        );
-        genreColumn.setCellValueFactory(
-            new PropertyValueFactory<Song, String>("genre")
-        );
-        releaseDateColumn.setCellValueFactory(
-            new PropertyValueFactory<Song, String>("releaseDate")
-        );
-        awardColumn.setCellValueFactory(
-            new PropertyValueFactory<Song, String>("award")
-        );
-        hyperLinkColumn.setCellValueFactory(
-            new PropertyValueFactory<Song, String>("hyperLink")
-        );
-
-        table.setItems(songsList);
-        table.getColumns().addAll(
-            songTitleColumn, 
-            artistColumn, 
-            genreColumn, 
-            releaseDateColumn, 
-            awardColumn,
-            hyperLinkColumn);
-
-        // pull the full song list from the DB the first time this page is built
-        try {
-            songsList.setAll(songRepository.getAllSongs());
-        } catch (Exception e) {
-            dbMessageLabel.setText("Couldn't load songs: " + e.getMessage());
-        }
-
-        Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
-        ComboBox<String> dropDownMenu = createNavigationDropDown();
-        
-        browsePage.getChildren().addAll(
-            browseLabel, 
-            searchLabel, 
-            searchField, 
-            searchCategoryComboBox, 
-            searchButton, 
-            dbMessageLabel, 
-            table, 
-            navigationLabel, 
-            dropDownMenu);
-
-
-        return browsePage;
-    }
-
-    public VBox createUserInfoPage(){
-        return UserInfoPage.CreateUserInfoPage(createNavigationDropDown(), streamRepository, streams);
-    }
-
-    public VBox createPlaylistsPage() {
-        // Create the page
-        VBox playlistsPage = new VBox(10);
-        playlistsPage.setStyle("-fx-background-color: lightblue;");
-        playlistsPage.setAlignment(Pos.CENTER);
-        playlistsPage.setPadding(new Insets(20));
-
-        // Add page title
-        Label playlistsLabel = new Label("My Playlists");
-        playlistsLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
-        playlistsPage.getChildren().add(playlistsLabel);
-
-        // Create playlist tables
-        playlists.setAll(PlaylistRepository.getPlaylists());
-        for (Playlist playlist : playlists) {
-            Label playlistLabel = new Label(playlist.getName());
-            playlistsPage.getChildren().add(playlistLabel);
-
-            TableView<Song> songTable = new TableView<>();
-            TableColumn<Song, String> titleColumn = new TableColumn<>("Title");
-            TableColumn<Song, String> artistColumn = new TableColumn<>("Artist");
-            TableColumn<Song, String> genreColumn = new TableColumn<>("Genre");
-            TableColumn<Song, String> releaseColumn = new TableColumn<>("Release Date");
-            TableColumn<Song, String> urlColumn = new TableColumn<>("HyperLink");
-
-            titleColumn.setCellValueFactory(new PropertyValueFactory<>("title"));
-            artistColumn.setCellValueFactory(new PropertyValueFactory<>("artist"));
-            genreColumn.setCellValueFactory(new PropertyValueFactory<>("genre"));
-            releaseColumn.setCellValueFactory(new PropertyValueFactory<>("releaseDate"));
-            urlColumn.setCellValueFactory(new PropertyValueFactory<>("hyperLink"));
-
-            songTable.getColumns().addAll(titleColumn, artistColumn, genreColumn, releaseColumn, urlColumn);
-            songTable.setItems(FXCollections.observableArrayList(playlist.getSongs()));
-            playlistsPage.getChildren().add(songTable);
-        }
-
-        // Navigation drop down menu
-        Label navigationLabel = new Label("Navigate to:");
-        ComboBox<String> dropDownMenu = createNavigationDropDown();
-        playlistsPage.getChildren().addAll(navigationLabel, dropDownMenu);
-
-        return playlistsPage;
-    }
-
-    // logout logic is implemented, this will look better later
-    private VBox createLogoutPage() {
-        return LogoutPage.createLogoutPage(createNavigationDropDown(), this::logout);
-    }
-
-    public void logout() {
-        // nobody is logged in any more
-        UserRepository.user_id = 0;
-        currentRole = null;
-
-        // go back to the login Scene that start() built once
-        primaryStage.setScene(loginScene);
-        primaryStage.sizeToScene();
+    private static void registerPages(Navigator navigator, SongRepository songRepository,
+                                      StreamRepository streamRepository, PlaylistRepository playlistRepository) {
+        navigator.register(Navigator.BROWSE, pageScene(BrowsePage.create(songRepository, navigator)));
+        navigator.register(Navigator.USER_INFO, pageScene(UserInfoPage.create(navigator)));
+        navigator.register(Navigator.PLAYLISTS, pageScene(PlaylistsPage.create(playlistRepository, navigator)));
+        navigator.register(Navigator.ADMIN,
+                pageScene(AdminPage.createAdminPage(navigator.createDropDown(), streamRepository)));
+        navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator)));
     }
 
     /**
-     * Builds the dropdown that switches to the chosen page's scene.
+     * Wraps a page in a scene at the standard page size.
      *
-     * @return the navigation dropdown
+     * @param root the page to show
+     * @return a scene that holds the page
      */
-    public ComboBox<String> createNavigationDropDown() {
-        ComboBox<String> dropDownMenu = new ComboBox<>();
-        dropDownMenu.getItems().addAll("Browse Collection", "User Info", "Playlists", "Admin", "Logout");
-        dropDownMenu.setPromptText("Select an option");
-        dropDownMenu.setOnAction(event -> {
-            String selectedOption = dropDownMenu.getValue();
-            switch (selectedOption) {
-                case "Browse Collection":
-                    primaryStage.setScene(browseScene);
-                    break;
-                case "User Info":
-                    primaryStage.setScene(userInfoScene);
-                    break;
-                case "Playlists":
-                    primaryStage.setScene(playlistsScene);
-                    break;
-                case "Admin":
-                    if (!"admin".equals(currentRole)) {
-                        new Alert(Alert.AlertType.WARNING, "Only administrators can open the Admin page.").showAndWait();
-                        return;
-                    }
-                    primaryStage.setScene(adminScene);
-                    break;
-                case "Logout":
-                    primaryStage.setScene(logoutScene);
-                    break;
-            }
-        });
-        return dropDownMenu;
+    private static Scene pageScene(Parent root) {
+        return new Scene(root, 650, 600);
     }
+
 }
+
+

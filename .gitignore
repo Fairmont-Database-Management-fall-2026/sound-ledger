@@ -16,3 +16,4 @@ target/
 .DS_Store
 
 global-bundle.pem
+fix-rds-internet-access.sh

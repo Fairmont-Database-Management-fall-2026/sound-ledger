@@ -1,0 +1,127 @@
+package gui;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.VBox;
+import obj.Song;
+import repo.SongRepository;
+
+import java.util.List;
+
+public class BrowsePage {
+
+    /**
+     * Builds the page for searching and browsing songs.
+     *
+     * @param songRepository used to search and load songs
+     * @param navigator used to build the navigation dropdown
+     * @return the browse page
+     */
+    public static VBox create(SongRepository songRepository, Navigator navigator) {
+        VBox browsePage = PageLayout.page("lightgreen");
+
+        /* Create the header and search section labels */
+        Label browseLabel = PageLayout.heading("Browse Collection", 16);
+        Label searchLabel = PageLayout.heading("Search", 12);
+        
+        /* Create the search input field and category dropdown */
+        TextField searchField = new TextField();
+        searchField.setPromptText("Enter your search term");
+
+        /* Create the search category dropdown */
+        ComboBox<String> searchCategoryComboBox = new ComboBox<>();
+        searchCategoryComboBox.getItems().addAll("Title", "Artist", "Genre", "Release Date");
+        searchCategoryComboBox.setPromptText("Select category");
+        searchCategoryComboBox.setValue("Title");
+        
+        Label dbMessageLabel = new Label();
+    
+        ObservableList<Song> songsList = FXCollections.observableArrayList();
+
+        /* Create the search button and its action handler */
+        Button searchButton = new Button("Search");
+        searchButton.setOnAction(event -> runSearch(songRepository, songsList, dbMessageLabel,
+                searchField.getText(), searchCategoryComboBox.getValue()));
+
+        /* Create the results table and load the full song list */
+        TableView<Song> table = new TableView<>();
+        table.setItems(songsList);
+        table.getColumns().addAll(List.of(
+                songColumn("Song Title", "title", 150),
+                songColumn("Artist", "artist", 150),
+                songColumn("Genre", "genre", 100),
+                songColumn("Release Date", "releaseDate", 100),
+                songColumn("Hyperlink", "hyperLink", 200)));
+        loadAllSongs(songRepository, songsList, dbMessageLabel);
+
+        browsePage.getChildren().addAll(
+                browseLabel,
+                searchLabel,
+                searchField,
+                searchCategoryComboBox,
+                searchButton,
+                dbMessageLabel,
+                table);
+        browsePage.getChildren().addAll(PageLayout.navigation(navigator));
+
+        return browsePage;
+    }
+
+    /**
+     * Searches the songs and shows the matches, or an error message if the search fails.
+     *
+     * @param songRepository used to run the search
+     * @param songsList the list backing the table
+     * @param dbMessageLabel shows any error message
+     * @param term the text to search for
+     * @param category the field to search
+     */
+    private static void runSearch(SongRepository songRepository, ObservableList<Song> songsList,
+                                  Label dbMessageLabel, String term, String category) {
+        try {
+            songsList.setAll(songRepository.search(term, category));
+            dbMessageLabel.setText("");
+        } catch (Exception e) { /* Handle any exceptions that occur during the search */
+            dbMessageLabel.setText("Search failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Fills the table with every song, or shows an error message if loading fails.
+     *
+     * @param songRepository used to load the songs
+     * @param songsList the list backing the table
+     * @param dbMessageLabel shows any error message
+     */
+    private static void loadAllSongs(SongRepository songRepository, ObservableList<Song> songsList,
+                                     Label dbMessageLabel) {
+        try {
+            songsList.setAll(songRepository.getAllSongs());
+        } catch (Exception e) {
+            dbMessageLabel.setText("Couldn't load songs: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Creates a table column that shows one property of a song.
+     *
+     * @param header the column heading
+     * @param property the {@link Song} property name to display
+     * @param minWidth the minimum column width
+     * @return the configured column
+     */
+    private static TableColumn<Song, String> songColumn(String header, String property, double minWidth) {
+        //Please don't get rid of <> in a commit my maven build, it ensures type safety for the TableView columns
+        TableColumn<Song, String> column = new TableColumn<>(header);
+        column.setMinWidth(minWidth);
+        column.setCellValueFactory(new PropertyValueFactory<Song, String>(property));
+        return column;
+    }
+}
