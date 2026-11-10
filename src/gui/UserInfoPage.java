@@ -7,7 +7,10 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
+import obj.RankRow;
 import obj.Stream;
+import repo.StreamRepository;
+import repo.UserRepository;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,6 +45,9 @@ public class UserInfoPage {
 
         /* Add the navigation label and drop-down menu */
         userInfoPage.getChildren().addAll(PageLayout.navigation(navigator));
+
+
+
 
         return userInfoPage;
     }
@@ -102,4 +108,13 @@ public class UserInfoPage {
         }
         return artistCount;
     }
+    /*
+    private static VBox favoriteArtistsTab(StreamRepository streamRepository,) {
+        return AdminPage.<RankRow>reportTab(
+                "Artists you listen to most",
+                () -> streamRepository.getTopArtists(UserRepository.user_id),
+                AdminPage.col("#", "rank", 40),
+                AdminPage.col("Artist", "artist", 250),
+                AdminPage.col("Streams", "streams", 90));
+    }*/
 }

@@ -16,6 +16,10 @@ public class StreamRepository {
     private static final String INCREMENT_SONG_STREAMS = SqlScripts.load("app_song_increment_streams.sql");
     private static final String TOP_SONGS_LAST_MONTH = SqlScripts.load("app_top_songs_last_month.sql");
     private static final String TOP_ARTISTS = SqlScripts.load("app_top_artists.sql");
+    private static final String MEMBERS_STREAM_BY_SONG = SqlScripts.load("admin_members_by_song.sql");
+    private static final String MEMBERS_24H_STREAM = SqlScripts.load("admin_hourly_streams_24h.sql");
+
+
 
     private final DatabaseConnection database;
 
@@ -87,6 +91,26 @@ public class StreamRepository {
     public List<RankRow> getTopArtists() throws SQLException {
         return queryRankings(TOP_ARTISTS, false);
     }
+    // Peach's query #1: members who streamed a particular song
+    public List<RankRow>  getMembersWhoStreamedSong() throws SQLException{
+        return queryRankings(MEMBERS_STREAM_BY_SONG, false);
+    }
+    // Peach's query #2: hourly streaming trend in the past 24 hours for a particular song
+    public List<RankRow> getHourlyStreamingTrend() throws SQLException {
+        List<RankRow> rows = new ArrayList<>();
+        try (Connection con = database.getConnection();
+             PreparedStatement ps = con.prepareStatement(MEMBERS_24H_STREAM);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                rows.add(RankRow.forHour(
+                        rs.getString("hour"),
+                        rs.getString("title"),
+                        rs.getLong("plays")));
+            }
+        }
+        return rows;
+    }
+
 
     /**
      * Runs a ranking query and maps each row to a {@link RankRow} numbered from 1.
@@ -110,6 +134,7 @@ public class StreamRepository {
         }
         return rows;
     }
+
 
 
 

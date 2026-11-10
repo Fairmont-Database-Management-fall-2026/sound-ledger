@@ -26,7 +26,10 @@ public class AdminPage {
     private static List<Tab> buildTabs(StreamRepository streamRepository) {
         return List.of(
                 new Tab("Top Songs (Last Month)", topSongsTab(streamRepository)),
-                new Tab("Top Artists", topArtistsTab(streamRepository))
+                new Tab("Top Artists", topArtistsTab(streamRepository)),
+                new Tab("Members Who Streamed a Song", membersWhoStreamedSongTab(streamRepository)),
+                new Tab("Hourly Streams for a Song", hourlyStreamsTab(streamRepository))
+
                 // tabs for the other querys can go here
 
         );
@@ -73,6 +76,24 @@ public class AdminPage {
                 col("Artist", "artist", 250),
                 col("Streams", "streams", 90));
     }
+
+    private static VBox membersWhoStreamedSongTab(StreamRepository streamRepository) {
+        return reportTab(
+                "Members who streamed a particular song",
+                streamRepository::getMembersWhoStreamedSong,
+                col("Song Title", "title", 220),
+                col("Member Name", "artist", 200),
+                col("Streams", "streams", 90));
+    }
+    private static VBox hourlyStreamsTab(StreamRepository streamRepository) {
+        return reportTab(
+                "Hourly streaming trend (last 24 hours)",
+                streamRepository::getHourlyStreamingTrend,
+                col("Hour", "hour", 100),
+                col("Song Title", "title", 220),
+                col("Streams", "streams", 90));
+    }
+
     /* Creates a table column for the report tabs */
     public static <T> TableColumn<T, Object> col(String header, String property, double width) {
         TableColumn<T, Object> column = new TableColumn<>(header);
@@ -92,11 +113,11 @@ public class AdminPage {
         //TODO: Implement adding a new song to the database
     }
 
-        // builds a "table tab" is empty then gets passed the querys from StreamRepository
+    // builds a "table tab" is empty then gets passed the querys from StreamRepository
     @SafeVarargs
-    private static VBox reportTab(String description,
-                                  Callable<List<RankRow>> query,
-                                  TableColumn<RankRow, ?>... columns) {
+    public static VBox reportTab(String description,
+                                 Callable<List<RankRow>> query,
+                                 TableColumn<RankRow, ?>... columns) {
         TableView<RankRow> table = new TableView<>();
         table.getColumns().addAll(columns);
         fillTable(table, query);
