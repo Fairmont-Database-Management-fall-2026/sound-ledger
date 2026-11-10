@@ -17,8 +17,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.collections.ObservableList;
 import javafx.collections.FXCollections;
-import java.util.Map;
-import java.util.HashMap;
+
 import java.sql.Connection;
 import java.sql.SQLException;
 import javafx.application.Platform;
@@ -49,7 +48,7 @@ public class Main extends Application {
     // Gets filled in from the database
     private static ObservableList<Song> songsList = FXCollections.observableArrayList();
     public static ObservableList<Playlist> playlists = FXCollections.observableArrayList();
-    private static ObservableList<Stream> streams = FXCollections.observableArrayList();
+    public static ObservableList<Stream> streams = FXCollections.observableArrayList();
 
     /**
      * Launches the JavaFX application.
@@ -246,56 +245,8 @@ public class Main extends Application {
         return browsePage;
     }
 
-    public VBox createUserInfoPage() {
-        //Create the page for the second and fourth queries
-        VBox userInfoPage = new VBox(10);
-        userInfoPage.setStyle("-fx-background-color: lightcoral;");
-        userInfoPage.setAlignment(Pos.CENTER);
-        userInfoPage.setPadding(new Insets(20));
-
-        Label userInfoLabel = new Label("Streaming History");
-        userInfoLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
-        userInfoPage.getChildren().add(userInfoLabel);
-
-        // Implement logic for displaying user information here
-        TableView<Stream> streamTable = new TableView<>();
-        TableColumn<Stream, String> songNameColumn = new TableColumn<>("Song Name");
-        TableColumn<Stream, String> timestampColumn = new TableColumn<>("Timestamp");
-
-        songNameColumn.setCellValueFactory(
-            new PropertyValueFactory<Stream, String>("songName")
-        );
-        timestampColumn.setCellValueFactory(
-            new PropertyValueFactory<Stream, String>("timestamp")
-        );
-
-        streamTable.getColumns().addAll(songNameColumn, timestampColumn);
-        streamTable.setItems(streams); // Assuming you have a list of streams for the current user
-        userInfoPage.getChildren().add(streamTable);
-
-        Label favoriteArtistLabel = new Label("Favorite Artists");
-        favoriteArtistLabel.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, 16));
-        userInfoPage.getChildren().add(favoriteArtistLabel);
-
-        Map<String, Integer> artistCount = new HashMap<>();
-
-        for (int i = 0; i < streams.size(); i++) {
-            Stream stream = streams.get(i);
-            Song song = stream.getSong();
-            String artist = song.getArtist();
-            artistCount.put(artist, artistCount.getOrDefault(artist, 0) + 1);
-
-        }
-        for (Map.Entry<String, Integer> entry : artistCount.entrySet()) {
-            Label artistLabel = new Label(entry.getKey() + " (" + entry.getValue() + ")");
-            userInfoPage.getChildren().add(artistLabel);
-        }
-        
-        Label navigationLabel = new Label("Navigate to:"); // Create a dropdown menu for navigation options
-        ComboBox<String> dropDownMenu = createNavigationDropDown();
-        userInfoPage.getChildren().addAll(navigationLabel, dropDownMenu);
-
-        return userInfoPage;
+    public VBox createUserInfoPage(){
+        return UserInfoPage.CreateUserInfoPage(createNavigationDropDown(), streamRepository, streams);
     }
 
     public VBox createPlaylistsPage() {
