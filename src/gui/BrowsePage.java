@@ -83,6 +83,8 @@ public class BrowsePage {
      * @param term the text to search for
      * @param category the field to search
      */
+
+    //TODO: "Add the ability to browse by award-winning songs & songs you haven't streamed before"
     private static void runSearch(SongRepository songRepository, ObservableList<Song> songsList,
                                   Label dbMessageLabel, String term, String category) {
         try {
