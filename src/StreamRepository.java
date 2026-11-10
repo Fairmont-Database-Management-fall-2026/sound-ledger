@@ -117,30 +117,49 @@ public class StreamRepository {
     }
 
     // Peach's query #2: hourly streaming trend in the past 24 hours for a particular song
-
     public List<RankRow> getHourlyStreamingTrend() throws SQLException {
-        String sql = "SELECT HOUR(st.time) AS hour, s.title, COUNT(*) AS plays "
+        String sql = "SELECT DATE_FORMAT(st.time, '%H:00') AS hour, s.title, COUNT(*) AS plays "
                 + "FROM stream st "
                 + "JOIN song s ON s.song_id = st.song_id "
-                + "WHERE  st.time >= NOW() - INTERVAL 1 DAY "
-                + "GROUP BY hour, s.title "
-                + "ORDER BY hour";
+                + "WHERE st.time >= NOW() - INTERVAL 1 DAY "
+                + "GROUP BY DATE_FORMAT(st.time, '%Y-%m-%d %H'), hour, s.song_id, s.title  "
+                + "ORDER BY DATE_FORMAT(st.time, '%Y-%m-%d %H'), plays DESC";
 
-        List<RankRow> rows = new ArrayList<RankRow>();
+        List<RankRow> rows = new ArrayList<>();
         try (Connection con = database.getConnection();
-            PreparedStatement ps = con.prepareStatement(sql)) {
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    rows.add(new RankRow(rows.size() + 1,
-                            String.format("%02d:00", rs.getInt("hour")),
-                            rs.getString("title"),
-                            rs.getLong("plays")));
-                }
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                rows.add(RankRow.forHour(rs.getString("hour"), rs.getString("title"), rs.getLong("plays")));
             }
-        }   
+        }
         return rows;
     }
 
+    // query for the artists a member listens to most frequently.
+    public List<RankRow> getFavoriteArtists(int userId) throws SQLException {
+        String sql = "SELECT IFNULL(sa.name, g.name) AS artist, COUNT(*) AS plays "
+                + "FROM stream st "
+                + "JOIN artist_has_song ahs ON ahs.song_id = st.song_id "
+                + "LEFT JOIN solo_artist sa ON sa.artist_id = ahs.artist_id "
+                + "LEFT JOIN `group` g ON g.artist_id = ahs.artist_id "
+                + "WHERE st.user_id = ? "
+                + "GROUP BY ahs.artist_id, artist "
+                + "ORDER BY plays DESC, artist";
 
-
+        List<RankRow> rows = new ArrayList<>();
+        try (Connection con = Main.database.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new RankRow(rows.size() + 1,
+                            null,
+                            rs.getString("artist"),
+                            rs.getLong("plays")));
+                }
+            }
+        }
+        return rows;
+    }
 }
