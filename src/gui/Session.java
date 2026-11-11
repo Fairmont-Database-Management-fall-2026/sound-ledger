@@ -1,0 +1,53 @@
+package gui;
+
+import obj.User;
+
+/**
+ * Holds the user who is logged in. Pages are built before login, so they read this at action time.
+ */
+public class Session {
+    private User currentUser;
+
+    /**
+     * Records the user who just logged in.
+     *
+     * @param user the logged-in user
+     */
+    public void start(User user) {
+        currentUser = user;
+    }
+
+    /**
+     * Clears the logged-in user.
+     */
+    public void end() {
+        currentUser = null;
+    }
+
+    /**
+     * Returns the logged-in user's ID.
+     *
+     * @return the user ID, or {@code null} if nobody is logged in
+     */
+    public Integer getUserId() {
+        return currentUser == null ? null : currentUser.getId();
+    }
+
+    /**
+     * Returns whether a user is logged in.
+     *
+     * @return true if a user is logged in
+     */
+    public boolean isLoggedIn() {
+        return currentUser != null;
+    }
+
+    /**
+     * Returns whether the logged-in user is an admin.
+     *
+     * @return true if a logged-in user is an admin
+     */
+    public boolean isAdmin() {
+        return currentUser != null && currentUser.isAdmin();
+    }
+}

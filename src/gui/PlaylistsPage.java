@@ -25,9 +25,10 @@ public class PlaylistsPage {
      *
      * @param playlistRepository loads the playlists and their songs
      * @param navigator used to build the navigation dropdown
+     * @param session supplies the logged-in user whose playlists are shown
      * @return the playlists page
      */
-    public static VBox create(PlaylistRepository playlistRepository, Navigator navigator) {
+    public static VBox create(PlaylistRepository playlistRepository, Navigator navigator, Session session) {
         /* Create the layout and title label for the playlists page */
         VBox playlistsPage = PageLayout.page("lightblue");
         Label playlistsLabel = PageLayout.heading("My Playlists", 16);
@@ -47,16 +48,24 @@ public class PlaylistsPage {
         pager.setAlignment(Pos.CENTER);
         playlistsPage.getChildren().addAll(entries, pager);
 
-        Runnable showPage = () -> { /* Show the current page of playlists */
+        Runnable showPage = () -> { /* Show the current page of the logged-in user's playlists */
+            Integer userId = session.getUserId();
+            if (userId == null) {
+                entries.getChildren().setAll(new Label("Log in to see your playlists."));
+                countLabel.setText("");
+                previousButton.setDisable(true);
+                nextButton.setDisable(true);
+                return;
+            }
             try {
-                /* Get the total number of playlists and calculate the page count */
-                int total = playlistRepository.getPlaylistCount();
+                /* Get the playlist count for this user and calculate the page count */
+                int total = playlistRepository.getPlaylistCount(userId);
                 int pageCount = Math.max(1, (total + pageSize - 1) / pageSize);
                 page[0] = Math.min(page[0], pageCount - 1);
-                List<Playlist> playlists = playlistRepository.getPlaylistPage(page[0] * pageSize, pageSize);
+                List<Playlist> playlists = playlistRepository.getPlaylistPage(userId, page[0] * pageSize, pageSize);
                 
                 List<Node> rows = new ArrayList<>();
-                for (Playlist playlist : playlists) { // Still need to add check for if user ID equals the current user's ID
+                for (Playlist playlist : playlists) { // The query already returns only this user's playlists
                     rows.add(playlistHeading(playlist));
                     
                     rows.add(songTable(playlist.getSongs()));
@@ -84,6 +93,11 @@ public class PlaylistsPage {
         });
         /* Show the initial page */
         showPage.run();
+        /* Reload from the first page each time the page is opened, so it reflects the current login */
+        navigator.onShow(Navigator.PLAYLISTS, () -> {
+            page[0] = 0;
+            showPage.run();
+        });
 
         /* Add the navigation label and drop-down menu */
         playlistsPage.getChildren().addAll(PageLayout.navigation(navigator));

@@ -37,35 +37,40 @@ public class PlaylistRepository {
     }
 
     /**
-     * Returns the number of playlists.
+     * Returns the number of playlists owned by a user.
      *
-     * @return the total playlist count
+     * @param userId the owner's user ID
+     * @return the playlist count for that user
      * @throws SQLException if the database query fails
      */
-    public int getPlaylistCount() throws SQLException {
+    public int getPlaylistCount(int userId) throws SQLException {
         try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(COUNT_PLAYLISTS);
-             ResultSet resultSet = statement.executeQuery()) {
-            resultSet.next();
-            return resultSet.getInt(1);
+             PreparedStatement statement = connection.prepareStatement(COUNT_PLAYLISTS)) {
+            statement.setInt(1, userId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                resultSet.next();
+                return resultSet.getInt(1);
+            }
         }
     }
 
     /**
-     * Returns one page of playlists with their songs.
+     * Returns one page of a user's playlists with their songs.
      *
+     * @param userId the owner's user ID
      * @param offset how many playlists to skip
      * @param limit how many playlists to return
      * @return the playlists on the page, in playlist ID order
      * @throws SQLException if the database query fails
      */
-    public List<Playlist> getPlaylistPage(int offset, int limit) throws SQLException {
+    public List<Playlist> getPlaylistPage(int userId, int offset, int limit) throws SQLException {
         Map<Integer, Playlist> playlists = new LinkedHashMap<>();
 
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(SELECT_PLAYLIST_SONGS)) {
-            statement.setInt(1, limit);
-            statement.setInt(2, offset);
+            statement.setInt(1, userId);
+            statement.setInt(2, limit);
+            statement.setInt(3, offset);
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     int playlistId = resultSet.getInt("playlist_id");

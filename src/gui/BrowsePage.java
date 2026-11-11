@@ -3,6 +3,7 @@ package gui;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -22,9 +23,10 @@ public class BrowsePage {
      *
      * @param songRepository used to search and load songs
      * @param navigator used to build the navigation dropdown
+     * @param session supplies the logged-in user for the not-streamed filter
      * @return the browse page
      */
-    public static VBox create(SongRepository songRepository, Navigator navigator) {
+    public static VBox create(SongRepository songRepository, Navigator navigator, Session session) {
         VBox browsePage = PageLayout.page("lightgreen");
 
         /* Create the header and search section labels */
@@ -45,10 +47,15 @@ public class BrowsePage {
     
         ObservableList<Song> songsList = FXCollections.observableArrayList();
 
+        /* Create the optional filters for award-winning songs and songs the logged-in user has not streamed */
+        CheckBox awardCheckBox = new CheckBox("Award-winning songs only");
+        CheckBox notStreamedCheckBox = new CheckBox("Songs I haven't streamed");
+
         /* Create the search button and its action handler */
         Button searchButton = new Button("Search");
-        searchButton.setOnAction(event -> runSearch(songRepository, songsList, dbMessageLabel,
-                searchField.getText(), searchCategoryComboBox.getValue()));
+        searchButton.setOnAction(event -> runSearch(songRepository, session, songsList, dbMessageLabel,
+                searchField.getText(), searchCategoryComboBox.getValue(),
+                awardCheckBox.isSelected(), notStreamedCheckBox.isSelected()));
 
         /* Create the results table and load the full song list */
         TableView<Song> table = new TableView<>();
@@ -66,6 +73,8 @@ public class BrowsePage {
                 searchLabel,
                 searchField,
                 searchCategoryComboBox,
+                awardCheckBox,
+                notStreamedCheckBox,
                 searchButton,
                 dbMessageLabel,
                 table);
@@ -78,17 +87,25 @@ public class BrowsePage {
      * Searches the songs and shows the matches, or an error message if the search fails.
      *
      * @param songRepository used to run the search
+     * @param session supplies the logged-in user for the not-streamed filter
      * @param songsList the list backing the table
      * @param dbMessageLabel shows any error message
      * @param term the text to search for
      * @param category the field to search
+     * @param awardOnly true to keep only award-winning songs
+     * @param notStreamedOnly true to keep only songs the logged-in user has not streamed
      */
-
-    //TODO: "Add the ability to browse by award-winning songs & songs you haven't streamed before"
-    private static void runSearch(SongRepository songRepository, ObservableList<Song> songsList,
-                                  Label dbMessageLabel, String term, String category) {
+    private static void runSearch(SongRepository songRepository, Session session, ObservableList<Song> songsList,
+                                  Label dbMessageLabel, String term, String category,
+                                  boolean awardOnly, boolean notStreamedOnly) {
+        Integer userId = session.getUserId();
+        if (notStreamedOnly && userId == null) {
+            dbMessageLabel.setText("Log in to filter songs you haven't streamed.");
+            return;
+        }
         try {
-            songsList.setAll(songRepository.search(term, category));
+            songsList.setAll(songRepository.searchMemberCatalog(term, category, awardOnly,
+                    notStreamedOnly ? userId : null));
             dbMessageLabel.setText("");
         } catch (Exception e) { /* Handle any exceptions that occur during the search */
             dbMessageLabel.setText("Search failed: " + e.getMessage());

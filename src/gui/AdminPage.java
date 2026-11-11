@@ -9,12 +9,18 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
+import jdbc.SqlScripts;
 import obj.RankRow;
 import obj.Song;
 import repo.StreamRepository;
 
 import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Time;
 import java.util.List;
 import java.util.concurrent.Callable;
 
@@ -102,15 +108,63 @@ public class AdminPage {
         return column;
     }
 
-    /* Edits an existing song in the database */
+    /**
+     * Edits an existing song in the database.
+     *
+     * @param con an open connection; the caller controls commit and rollback
+     * @param song the song to save, with {@code songId} set to the row to update
+     * @throws SQLException if the song ID or album ID is missing, no row matches, or the update fails
+     */
     public static void editSong(Connection con, Song song) throws SQLException {
-        //TODO: Implement editing an existing song in the database
+        if (song.getSongId() == null) {
+            throw new SQLException("Song ID is required to edit a song");
+        }
+        try (PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_song_update.sql"))) {
+            bindSong(statement, song);
+            statement.setInt(7, song.getSongId());
+            if (statement.executeUpdate() == 0) {
+                throw new SQLException("No song found with ID " + song.getSongId());
+            }
+        }
     }
 
+    /**
+     * Adds a new song to the database and stores its generated ID on the song.
+     *
+     * @param con an open connection; the caller controls commit and rollback
+     * @param song the song to insert, with {@code albumId} set
+     * @throws SQLException if the album ID is missing or the insert fails
+     */
+    public static void addSong(Connection con, Song song) throws SQLException {
+        try (PreparedStatement statement = con.prepareStatement(
+                SqlScripts.load("admin_song_insert.sql"), Statement.RETURN_GENERATED_KEYS)) {
+            bindSong(statement, song);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) {
+                    song.setSongId(keys.getInt(1));
+                }
+            }
+        }
+    }
 
-    /* Adds a new song to the database */
-    public static void addSong(Connection con, Song song) throws SQLException{
-        //TODO: Implement adding a new song to the database
+    /**
+     * Binds the columns shared by the insert and update scripts, in placeholder order.
+     *
+     * @param statement the statement to bind
+     * @param song the song supplying the values
+     * @throws SQLException if binding fails
+     */
+    private static void bindSong(PreparedStatement statement, Song song) throws SQLException {
+        if (song.getAlbumId() == null) {
+            throw new SQLException("Album ID is required for a song");
+        }
+        statement.setString(1, song.getTitle());
+        statement.setDate(2, Date.valueOf(song.getReleaseDate()));
+        statement.setString(3, song.getGenre());
+        statement.setTime(4, Time.valueOf(song.getDuration()));
+        statement.setString(5, song.getHyperLink());
+        statement.setInt(6, song.getAlbumId());
     }
 
     // builds a "table tab" is empty then gets passed the querys from StreamRepository

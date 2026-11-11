@@ -9,6 +9,9 @@ public class Song {
     private String genre;
     private String releaseDate;
     private String hyperLink;
+    private Integer songId;
+    private Integer albumId;
+    private String duration;
 
     /**
      * Constructs a new Song with the specified attributes.
@@ -45,5 +48,59 @@ public class Song {
 
     public String getHyperLink() {
         return hyperLink;
+    }
+
+    /**
+     * Returns the database ID of the song, or {@code null} if it has not been saved yet.
+     *
+     * @return the song ID
+     */
+    public Integer getSongId() {
+        return songId;
+    }
+
+    /**
+     * Sets the database ID of the song.
+     *
+     * @param songId the song ID
+     */
+    public void setSongId(Integer songId) {
+        this.songId = songId;
+    }
+
+    /**
+     * Returns the ID of the album the song belongs to.
+     *
+     * @return the album ID
+     */
+    public Integer getAlbumId() {
+        return albumId;
+    }
+
+    /**
+     * Sets the ID of the album the song belongs to.
+     *
+     * @param albumId the album ID
+     */
+    public void setAlbumId(Integer albumId) {
+        this.albumId = albumId;
+    }
+
+    /**
+     * Returns the duration of the song in {@code HH:mm:ss} format.
+     *
+     * @return the duration
+     */
+    public String getDuration() {
+        return duration;
+    }
+
+    /**
+     * Sets the duration of the song in {@code HH:mm:ss} format.
+     *
+     * @param duration the duration
+     */
+    public void setDuration(String duration) {
+        this.duration = duration;
     }
 }

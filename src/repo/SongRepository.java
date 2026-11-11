@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,6 +20,7 @@ import java.util.List;
 public class SongRepository {
 
     private static final String SELECT_SONGS = SqlScripts.load("app_songs_browse.sql");
+    private static final String MEMBER_BROWSE_SONGS = SqlScripts.load("member_browse_songs.sql");
 
     private final DatabaseConnection database;
 
@@ -74,6 +76,90 @@ public class SongRepository {
         }
 
         return query(SELECT_SONGS + " WHERE " + columnFor(category) + " LIKE ?", "%" + term + "%");
+    }
+
+    /**
+     * Searches the member catalog, optionally limited to award-winning songs or to songs a member has not streamed.
+     * <p>
+     * In offline mode the mock songs have no award or stream data, so {@code awardOnly} and
+     * {@code notStreamedBy} are ignored and only the text search runs.
+     *
+     * @param term the text to look for
+     * @param category the field to search: {@code Title}, {@code Artist}, {@code Genre}, or {@code Release Date}
+     * @param awardOnly true to keep only songs that have won an award
+     * @param notStreamedBy a member's user ID to keep only songs that member has not streamed, or {@code null} to skip
+     * @return matching songs
+     * @throws SQLException if the database query fails
+     */
+    public List<Song> searchMemberCatalog(String term, String category, boolean awardOnly, Integer notStreamedBy)
+            throws SQLException {
+        if (database.isOffline()) {
+            return searchMock(term, category);
+        }
+
+        /* Wrap the member script as a derived table, then apply the text search on its output columns */
+        String sql = "SELECT b.title, b.artist, b.genre, b.release, b.url FROM ("
+                + stripTrailingSemicolon(MEMBER_BROWSE_SONGS) + ") b WHERE " + browseColumnFor(category) + " LIKE ?";
+
+        List<Song> songs = new ArrayList<>();
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            int i = 1;
+            /* Artist, album, genre, release from, release to: each is two placeholders, all skipped */
+            for (int n = 0; n < 10; n++) {
+                statement.setNull(i++, Types.VARCHAR);
+            }
+            /* award_only: 0 means no filter */
+            statement.setInt(i++, awardOnly ? 1 : 0);
+            /* not_streamed_by: two placeholders, both NULL to skip or both the member's ID */
+            if (notStreamedBy == null) {
+                statement.setNull(i++, Types.INTEGER);
+                statement.setNull(i++, Types.INTEGER);
+            } else {
+                statement.setInt(i++, notStreamedBy);
+                statement.setInt(i++, notStreamedBy);
+            }
+            /* Free-text term: skipped inside the script, applied by the outer query instead */
+            for (int n = 0; n < 4; n++) {
+                statement.setNull(i++, Types.VARCHAR);
+            }
+            statement.setString(i, "%" + term + "%");
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    songs.add(readSong(resultSet));
+                }
+            }
+        }
+
+        return songs;
+    }
+
+    /**
+     * Removes surrounding whitespace and a trailing semicolon so the script can be used inside a subquery.
+     *
+     * @param sql the SQL script
+     * @return the script without a trailing semicolon
+     */
+    private static String stripTrailingSemicolon(String sql) {
+        String trimmed = sql.trim();
+        return trimmed.endsWith(";") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+    }
+
+    /**
+     * Returns the column of the wrapped member query that a search category refers to.
+     *
+     * @param category the search category
+     * @return the column expression used in the outer WHERE clause
+     */
+    private static String browseColumnFor(String category) {
+        if (category.equals("Artist"))
+            return "b.artist";
+        if (category.equals("Genre"))
+            return "b.genre";
+        if (category.equals("Release Date"))
+            return "b.release";
+        return "b.title";
     }
 
     /**

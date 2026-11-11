@@ -1,10 +1,13 @@
 package gui;
 
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import obj.User;
 import repo.UserRepository;
 
 public class LoginPage {
@@ -14,13 +17,15 @@ public class LoginPage {
      *
      * @param userRepository used to check credentials
      * @param navigator used to move to the admin or browse page after login
+     * @param session records the user who logs in
      * @return the login page
      */
-    public static VBox create(UserRepository userRepository, Navigator navigator) {
+    public static VBox create(UserRepository userRepository, Navigator navigator, Session session) {
         /* Create the title label for the login page */
         Label title = PageLayout.heading("Music Player Project: name TBD", 18);
 
         /* Create the username label and input field */
+        // There seems to be a fair amount of functionality missing from the refactor. The logout page does not redirect to make you sign in again, and anyone can see all the playlists. We might need to look at everything with Seth after DB.
         Label usernameLabel = PageLayout.heading("Username", 12);
         TextField usernameField = new TextField();
         usernameField.setPromptText("Enter your username");
@@ -37,7 +42,13 @@ public class LoginPage {
         Button loginButton = new Button("Login");
         loginButton.setOnAction(event ->
                 handleLogin(usernameField.getText(), passwordField.getText(),
-                        messageLabel, userRepository, navigator));
+                        messageLabel, userRepository, navigator, session));
+
+        /* Create the button that opens the create user page, beside the login button */
+        Button createUserButton = new Button("Create user");
+        createUserButton.setOnAction(event -> navigator.show(Navigator.CREATE_USER));
+        HBox buttons = new HBox(10, loginButton, createUserButton);
+        buttons.setAlignment(Pos.CENTER);
 
         /* Create the layout for the login page */
         VBox loginPage = PageLayout.page("lightblue");
@@ -49,7 +60,7 @@ public class LoginPage {
                 usernameField,
                 passwordLabel,
                 passwordField,
-                loginButton,
+                buttons,
                 messageLabel
         );
 
@@ -65,40 +76,42 @@ public class LoginPage {
      * @param messageLabel the label for displaying feedback messages
      * @param userRepository the repository used for user authentication
      * @param navigator used to navigate to different pages after login
+     * @param session records the user who logs in
      */
     private static void handleLogin(String username, String password, Label messageLabel,
-                                    UserRepository userRepository, Navigator navigator) {
+                                    UserRepository userRepository, Navigator navigator, Session session) {
         /* Validate that both username and password fields are filled */
         if (username.isEmpty() || password.isEmpty()) {
             messageLabel.setText("Please enter both fields.");
             return;
         }
 
-        String role;
-        /* Authenticate the user and retrieve their role */
+        User user;
+        /* Authenticate the user */
         try {
-            role = userRepository.authenticate(username, password);
+            user = userRepository.authenticate(username, password);
         } catch (Exception e) {
             messageLabel.setText("Couldn't reach the database: " + e.getMessage());
             return;
         }
 
-        /* Check the authentication result and navigate accordingly */
-        if (role == null) {
+        /* Check the authentication result, remember the user, and navigate accordingly */
+        if (user == null) {
             messageLabel.setText("Incorrect username or password.");
         } else {
-            navigateByRole(role, navigator);
+            session.start(user);
+            navigateByRole(user, navigator);
         }
     }
 
     /**
      * Opens the admin page for admins and the browse page for everyone else.
      *
-     * @param role the role returned by authentication
+     * @param user the user returned by authentication
      * @param navigator used to move to the chosen page
      */
-    private static void navigateByRole(String role, Navigator navigator) {
-        if (role.equals("admin")) {
+    private static void navigateByRole(User user, Navigator navigator) {
+        if (user.isAdmin()) {
             navigator.show(Navigator.ADMIN);
         } else {
             navigator.show(Navigator.BROWSE);
