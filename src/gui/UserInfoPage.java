@@ -108,13 +108,4 @@ public class UserInfoPage {
         }
         return artistCount;
     }
-    /*
-    private static VBox favoriteArtistsTab(StreamRepository streamRepository,) {
-        return AdminPage.<RankRow>reportTab(
-                "Artists you listen to most",
-                () -> streamRepository.getTopArtists(UserRepository.user_id),
-                AdminPage.col("#", "rank", 40),
-                AdminPage.col("Artist", "artist", 250),
-                AdminPage.col("Streams", "streams", 90));
-    }*/
 }

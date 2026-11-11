@@ -92,8 +92,19 @@ public class StreamRepository {
         return queryRankings(TOP_ARTISTS, false);
     }
     // Peach's query #1: members who streamed a particular song
-    public List<RankRow>  getMembersWhoStreamedSong() throws SQLException{
-        return queryRankings(MEMBERS_STREAM_BY_SONG, false);
+    public List<RankRow> getMembersWhoStreamedSong() throws SQLException {
+        List<RankRow> rows = new ArrayList<>();
+        try (Connection con = database.getConnection();
+             PreparedStatement ps = con.prepareStatement(MEMBERS_STREAM_BY_SONG);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                rows.add(new RankRow(rows.size() + 1,
+                        rs.getString("title"),
+                        rs.getString("username"),
+                        rs.getLong("plays")));
+            }
+        }
+        return rows;
     }
     // Peach's query #2: hourly streaming trend in the past 24 hours for a particular song
     public List<RankRow> getHourlyStreamingTrend() throws SQLException {
