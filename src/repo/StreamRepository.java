@@ -18,7 +18,7 @@ public class StreamRepository {
     private static final String TOP_ARTISTS = SqlScripts.load("app_top_artists.sql");
     private static final String MEMBERS_STREAM_BY_SONG = SqlScripts.load("admin_members_by_song.sql");
     private static final String MEMBERS_24H_STREAM = SqlScripts.load("admin_hourly_streams_24h.sql");
-
+    private static final String USER_STREAM_HISTORY = SqlScripts.load("app_user_stream_history.sql");
 
 
     private final DatabaseConnection database;
@@ -117,6 +117,24 @@ public class StreamRepository {
                         rs.getString("hour"),
                         rs.getString("title"),
                         rs.getLong("plays")));
+            }
+        }
+        return rows;
+    }
+    // returns the users streaming history.
+    public List<RankRow> getStreamHistory(int userId) throws SQLException {
+        List<RankRow> rows = new ArrayList<>();
+        try (Connection con = database.getConnection();
+             PreparedStatement ps = con.prepareStatement(USER_STREAM_HISTORY)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new RankRow(rows.size() + 1,
+                            rs.getString("title"),
+                            rs.getString("artist"),
+                            rs.getString("played_at"),
+                            rs.getLong("position_sec")));
+                }
             }
         }
         return rows;
