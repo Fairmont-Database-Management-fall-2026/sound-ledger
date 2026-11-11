@@ -1,5 +1,9 @@
 package gui;
 
+
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
@@ -18,14 +22,28 @@ public class LogoutPage {
 
         /* Create the title label for the logout page */
         Label logoutLabel = PageLayout.heading("Logout", 16);
-        logoutPage.getChildren().add(logoutLabel);
+        Label logoutMessageLabel = new Label("Click the button below to log out.");
 
-        /* Clear the logged-in user each time the logout page is opened */
-        navigator.onShow(Navigator.LOGOUT, session::end);
 
-        /* Create the logout message label */
-        Label logoutMessageLabel = new Label("You have been logged out.");
-        logoutPage.getChildren().add(logoutMessageLabel);
+
+        Button logoutButton = new Button("Log out");
+        logoutButton.setOnAction(event -> {
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                    "Are you sure you want to log out?",
+                    ButtonType.YES, ButtonType.NO);
+            confirm.setTitle("Log out");
+            confirm.setHeaderText(null);
+            confirm.initOwner(logoutButton.getScene().getWindow());
+
+            confirm.showAndWait()
+                    .filter(ButtonType.YES::equals)
+                    .ifPresent(choice -> {
+                        session.end();                     // clear the logged-in user
+                        navigator.show(Navigator.LOGIN);   // go back to the login page
+                    });
+        });
+
+        logoutPage.getChildren().addAll(logoutLabel, logoutMessageLabel, logoutButton);
 
         /* Add the navigation label and dropdown menu */
         logoutPage.getChildren().addAll(PageLayout.navigation(navigator));

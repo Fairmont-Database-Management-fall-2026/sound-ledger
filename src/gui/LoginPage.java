@@ -64,6 +64,14 @@ public class LoginPage {
                 messageLabel
         );
 
+        // clears the users login credentials from the page.
+
+        navigator.onShow(Navigator.LOGIN, () -> {
+            usernameField.clear();
+            passwordField.clear();
+            messageLabel.setText("");
+        });
+
         return loginPage;
     }
 

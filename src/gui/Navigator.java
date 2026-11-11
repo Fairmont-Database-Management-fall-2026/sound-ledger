@@ -21,6 +21,7 @@ public class Navigator {
      */
     public static final String LOGOUT = "Logout";
 
+
     /**
      * Navigation option for the login page, shown when nobody is logged in.
      */
