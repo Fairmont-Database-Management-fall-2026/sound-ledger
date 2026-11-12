@@ -1,5 +1,6 @@
 package gui;
 
+import javafx.application.HostServices;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Button;
@@ -24,9 +25,11 @@ public class BrowsePage {
      * @param songRepository used to search and load songs
      * @param navigator used to build the navigation dropdown
      * @param session supplies the logged-in user for the not-streamed filter
+     * @param hostServices used to open a song's hyperlink in the browser
      * @return the browse page
      */
-    public static VBox create(SongRepository songRepository, Navigator navigator, Session session) {
+    public static VBox create(SongRepository songRepository, Navigator navigator, Session session,
+                              HostServices hostServices) {
         VBox browsePage = PageLayout.page("lightgreen");
 
         /* Create the header and search section labels */
@@ -60,12 +63,14 @@ public class BrowsePage {
         /* Create the results table and load the full song list */
         TableView<Song> table = new TableView<>();
         table.setItems(songsList);
+        TableColumn<Song, String> hyperLinkColumn = PageLayout.linkColumn("Hyperlink", hostServices);
+        hyperLinkColumn.setMinWidth(200);
         table.getColumns().addAll(List.of(
                 songColumn("Song Title", "title", 150),
                 songColumn("Artist", "artist", 150),
                 songColumn("Genre", "genre", 100),
                 songColumn("Release Date", "releaseDate", 100),
-                songColumn("Hyperlink", "hyperLink", 200)));
+                hyperLinkColumn));
         loadAllSongs(songRepository, songsList, dbMessageLabel);
 
         browsePage.getChildren().addAll(

@@ -1,14 +1,20 @@
 package gui;
 
+import javafx.application.HostServices;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
+import obj.Song;
 
 import java.util.List;
 
@@ -56,5 +62,55 @@ final class PageLayout {
     static List<Node> navigation(Navigator navigator) {
         ComboBox<String> dropDownMenu = navigator.createDropDown();
         return List.of(new Label("Navigate to:"), dropDownMenu);
+    }
+
+    /**
+     * Creates a table column that shows each song's URL as a link that opens in the default browser.
+     * Values that are not {@code http} or {@code https} URLs are shown as plain text.
+     *
+     * @param header the column heading
+     * @param hostServices used to open the link in the browser
+     * @return the configured column
+     */
+    static TableColumn<Song, String> linkColumn(String header, HostServices hostServices) {
+        TableColumn<Song, String> column = new TableColumn<>(header);
+        column.setCellValueFactory(new PropertyValueFactory<Song, String>("hyperLink"));
+        column.setCellFactory(tableColumn -> new TableCell<Song, String>() {
+            private final Hyperlink link = new Hyperlink();
+
+            {
+                link.setOnAction(event -> hostServices.showDocument(getItem()));
+            }
+
+            @Override
+            protected void updateItem(String url, boolean empty) {
+                super.updateItem(url, empty);
+                if (empty || url == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else if (isWebUrl(url)) {
+                    link.setText(url);
+                    // Cells are reused for other rows, so the visited color must not carry over.
+                    link.setVisited(false);
+                    setText(null);
+                    setGraphic(link);
+                } else {
+                    setText(url);
+                    setGraphic(null);
+                }
+            }
+        });
+        return column;
+    }
+
+    /**
+     * Returns whether a value is a web address that is safe to hand to the browser.
+     *
+     * @param url the value to check
+     * @return true for {@code http} and {@code https} URLs
+     */
+    private static boolean isWebUrl(String url) {
+        String lower = url.trim().toLowerCase();
+        return lower.startsWith("https://") || lower.startsWith("http://");
     }
 }

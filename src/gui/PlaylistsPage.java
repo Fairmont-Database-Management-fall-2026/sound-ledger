@@ -1,5 +1,6 @@
 package gui;
 
+import javafx.application.HostServices;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -26,9 +27,11 @@ public class PlaylistsPage {
      * @param playlistRepository loads the playlists and their songs
      * @param navigator used to build the navigation dropdown
      * @param session supplies the logged-in user whose playlists are shown
+     * @param hostServices used to open a song's hyperlink in the browser
      * @return the playlists page
      */
-    public static VBox create(PlaylistRepository playlistRepository, Navigator navigator, Session session) {
+    public static VBox create(PlaylistRepository playlistRepository, Navigator navigator, Session session,
+                              HostServices hostServices) {
         /* Create the layout and title label for the playlists page */
         VBox playlistsPage = PageLayout.page("lightblue");
         Label playlistsLabel = PageLayout.heading("My Playlists", 16);
@@ -68,7 +71,7 @@ public class PlaylistsPage {
                 for (Playlist playlist : playlists) { // The query already returns only this user's playlists
                     rows.add(playlistHeading(playlist));
                     
-                    rows.add(songTable(playlist.getSongs()));
+                    rows.add(songTable(playlist.getSongs(), hostServices));
                 }
                 entries.getChildren().setAll(rows);
                 countLabel.setText("Page " + (page[0] + 1) + " of " + pageCount + " (" + total + " playlists)");
@@ -120,16 +123,17 @@ public class PlaylistsPage {
      * Builds a table listing the songs in a playlist.
      *
      * @param songs the songs to show
+     * @param hostServices used to open a song's hyperlink in the browser
      * @return the song table
      */
-    private static TableView<Song> songTable(List<Song> songs) {
+    private static TableView<Song> songTable(List<Song> songs, HostServices hostServices) {
         TableView<Song> songTable = new TableView<>();
         songTable.getColumns().addAll(List.of(
                 songColumn("Title", "title"),
                 songColumn("Artist", "artist"),
                 songColumn("Genre", "genre"),
                 songColumn("Release Date", "releaseDate"),
-                songColumn("HyperLink", "hyperLink")));
+                PageLayout.linkColumn("HyperLink", hostServices)));
         songTable.setItems(FXCollections.observableArrayList(songs));
         return songTable;
     }

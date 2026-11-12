@@ -14,6 +14,7 @@ import gui.PlaylistsPage;
 import gui.Session;
 import gui.UserInfoPage;
 import javafx.application.Application;
+import javafx.application.HostServices;
 import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -58,7 +59,7 @@ public class Main extends Application {
                 new Scene(LoginPage.create(userRepository, navigator, session), 350, 300));
         navigator.register(Navigator.CREATE_USER,
                 new Scene(CreateUserPage.create(userRepository, navigator), 360, 620));
-        registerPages(navigator, session, songRepository, streamRepository, playlistRepository);
+        registerPages(navigator, session, songRepository, streamRepository, playlistRepository, getHostServices());
 
         navigator.show(Navigator.LOGIN);
         primaryStage.show();
@@ -72,12 +73,16 @@ public class Main extends Application {
      * @param songRepository used by the browse page
      * @param streamRepository used by the admin page
      * @param playlistRepository used by the playlists page
+     * @param hostServices used by the browse and playlists pages to open song hyperlinks
      */
     private static void registerPages(Navigator navigator, Session session, SongRepository songRepository,
-                                      StreamRepository streamRepository, PlaylistRepository playlistRepository) {
-        navigator.register(Navigator.BROWSE, pageScene(BrowsePage.create(songRepository, navigator, session)));
+                                      StreamRepository streamRepository, PlaylistRepository playlistRepository,
+                                      HostServices hostServices) {
+        navigator.register(Navigator.BROWSE,
+                pageScene(BrowsePage.create(songRepository, navigator, session, hostServices)));
         navigator.register(Navigator.USER_INFO, pageScene(UserInfoPage.create(navigator, streamRepository, session)));
-        navigator.register(Navigator.PLAYLISTS, pageScene(PlaylistsPage.create(playlistRepository, navigator, session)));
+        navigator.register(Navigator.PLAYLISTS,
+                pageScene(PlaylistsPage.create(playlistRepository, navigator, session, hostServices)));
         navigator.register(Navigator.ADMIN,
                 pageScene(AdminPage.createAdminPage(navigator.createDropDown(), streamRepository)));
         navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator, session)));
