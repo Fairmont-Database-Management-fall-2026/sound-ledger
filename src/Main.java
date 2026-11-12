@@ -76,7 +76,7 @@ public class Main extends Application {
     private static void registerPages(Navigator navigator, Session session, SongRepository songRepository,
                                       StreamRepository streamRepository, PlaylistRepository playlistRepository) {
         navigator.register(Navigator.BROWSE, pageScene(BrowsePage.create(songRepository, navigator, session)));
-        navigator.register(Navigator.USER_INFO, pageScene(UserInfoPage.create(navigator)));
+        navigator.register(Navigator.USER_INFO, pageScene(UserInfoPage.create(navigator, streamRepository, session)));
         navigator.register(Navigator.PLAYLISTS, pageScene(PlaylistsPage.create(playlistRepository, navigator, session)));
         navigator.register(Navigator.ADMIN,
                 pageScene(AdminPage.createAdminPage(navigator.createDropDown(), streamRepository)));
