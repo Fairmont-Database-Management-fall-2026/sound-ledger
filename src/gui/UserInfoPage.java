@@ -2,28 +2,22 @@ package gui;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
-import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import obj.RankRow;
-import obj.Stream;
 import repo.StreamRepository;
-import javafx.scene.control.TableColumn;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 public class UserInfoPage {
 
     /**
-     * Builds the streaming history, favorite artists, and navigation.
+     * Builds the streaming history tab and navigation.
      *
-     * @param navigator used to build the navigation dropdown
+     * @param navigator        used to build the navigation dropdown
+     * @param streamRepository source of the streaming history rows
+     * @param session          supplies the logged-in user's id
      * @return the user info page
      */
     public static VBox create(Navigator navigator, StreamRepository streamRepository, Session session) {
@@ -34,93 +28,38 @@ public class UserInfoPage {
 
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        // The table belongs only inside the tab; adding it to the page too would move it out.
         tabs.getTabs().add(new Tab("History", tabContent("Your streams, newest first", historyTable)));
 
-        userInfoPage.getChildren().addAll(
-                PageLayout.heading("My Streaming History", 14),
-                historyTable);
-
+        // Reloads on every visit so newly played streams appear.
         navigator.onShow(Navigator.USER_INFO,
                 () -> loadHistory(historyTable, streamRepository, session));
 
-
         userInfoPage.getChildren().addAll(userInfoLabel, tabs);
-
         userInfoPage.getChildren().addAll(PageLayout.navigation(navigator));
-
 
         return userInfoPage;
     }
 
     /**
-     * Builds the table that lists the streaming history.
+     * Builds the history table with Position, Date, Time Stamp, Song Title and Artist columns.
      *
-     * @param streams the streams to show
-     * @return the stream table
+     * @return an empty table, filled later by {@link #loadHistory}
      */
-    private static TableView<Stream> buildStreamTable(ObservableList<Stream> streams) {
-        TableView<Stream> streamTable = new TableView<>();
-        streamTable.getColumns().addAll(List.of(
-                streamColumn("Song Name", "songName"),
-                streamColumn("Timestamp", "timestamp")));
-        streamTable.setItems(streams);
-        return streamTable;
-    }
-
-    /**
-     * Creates a table column that shows one property of a stream.
-     *
-     * @param header the column heading
-     * @param property the {@link Stream} property name to display
-     * @return the configured column
-     */
-    private static TableColumn<Stream, String> streamColumn(String header, String property) {
-        TableColumn<Stream, String> column = new TableColumn<>(header);
-        column.setCellValueFactory(new PropertyValueFactory<Stream, String>(property));
-        return column;
-    }
-
-    /**
-     * Builds one label per artist showing how many streams that artist has.
-     *
-     * @param streams the streams to count
-     * @return the artist labels
-     */
-    private static List<Label> artistLabels(List<Stream> streams) {
-        List<Label> labels = new ArrayList<>();
-        for (Map.Entry<String, Integer> entry : countStreamsByArtist(streams).entrySet()) {
-            labels.add(new Label(entry.getKey() + " (" + entry.getValue() + ")"));
-        }
-        return labels;
-    }
-
-    /**
-     * Counts the streams for each artist.
-     *
-     * @param streams the streams to count
-     * @return a map from artist name to stream count
-     */
-    private static Map<String, Integer> countStreamsByArtist(List<Stream> streams) {
-        Map<String, Integer> artistCount = new HashMap<>();
-        for (Stream stream : streams) {
-            String artist = stream.getSong().getArtist();
-            artistCount.put(artist, artistCount.getOrDefault(artist, 0) + 1);
-        }
-        return artistCount;
-    }
-
     private static TableView<RankRow> buildHistoryTable() {
         TableView<RankRow> table = new TableView<>();
+        // getHour() is DATE_FORMAT output 'yyyy-MM-dd HH:mm:ss': 0-10 is the date, 11+ is the time.
         TableColumn<RankRow, String> dateCol = new TableColumn<>("Date");
         dateCol.setMinWidth(100);
         dateCol.setCellValueFactory(c ->
-                new SimpleStringProperty(c.getValue().getHour().substring(0, 10)));   // 2026-11-03
+                new SimpleStringProperty(slice(c.getValue().getHour(), 0, 10)));
 
         TableColumn<RankRow, String> timeCol = new TableColumn<>("Time Stamp");
         timeCol.setMinWidth(80);
         timeCol.setCellValueFactory(c ->
-                new SimpleStringProperty(c.getValue().getHour().substring(11)));      // 13:20
+                new SimpleStringProperty(slice(c.getValue().getHour(), 11, Integer.MAX_VALUE)));
 
+        // getStreams() actually holds position_sec from the query: seconds into the song, -1 if finished.
         TableColumn<RankRow, String> positionCol = new TableColumn<>("Position");
         positionCol.setMinWidth(90);
         positionCol.setCellValueFactory(c -> {
@@ -138,12 +77,44 @@ public class UserInfoPage {
     }
 
 
+    /**
+     * Returns the part of {@code text} from {@code begin} to {@code end}.
+     *
+     * @param text  the value to cut, may be null
+     * @param begin index of the first character to keep
+     * @param end   index after the last character to keep
+     * @return the slice, or an empty string if {@code text} is null or too short
+     */
+    private static String slice(String text, int begin, int end) {
+        if (text == null || text.length() <= begin) {
+            return "";
+        }
+        return text.substring(begin, Math.min(end, text.length()));
+    }
+
+    /**
+     * Wraps a description and a table in a padded box for use as a tab body.
+     *
+     * @param description text shown above the table
+     * @param table       the table to display
+     * @return the tab content
+     */
     private static VBox tabContent(String description, TableView<RankRow> table) {
         VBox box = new VBox(10, new Label(description), table);
         box.setPadding(new Insets(10));
         return box;
     }
 
+    /**
+     * Loads the logged-in user's streaming history into the table.
+     *
+     * <p>Clears the table when no user is logged in. On a database error, the message
+     * is shown as the table placeholder.
+     *
+     * @param table            the table to fill
+     * @param streamRepository source of the history rows
+     * @param session          supplies the logged-in user's id
+     */
     private static void loadHistory(TableView<RankRow> table, StreamRepository streamRepository, Session session) {
         Integer userId = session.getUserId();
         if (userId == null) {
@@ -153,6 +124,7 @@ public class UserInfoPage {
         try {
             table.setItems(FXCollections.observableArrayList(streamRepository.getStreamHistory(userId)));
         } catch (SQLException e) {
+            // Show the failure in the table placeholder instead of breaking the page.
             table.getItems().clear();
             table.setPlaceholder(new Label("Could not load history: " + e.getMessage()));
         }
