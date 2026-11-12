@@ -15,5 +15,8 @@ target/
 # OS
 .DS_Store
 
+# Local notes
+notes.md
+
 global-bundle.pem
 fix-rds-internet-access.sh
