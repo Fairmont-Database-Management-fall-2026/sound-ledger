@@ -8,6 +8,7 @@ A MySQL database and Java GUI for a mock online music streaming service. The sys
 - **Kensington McGill:** Uploaded and updated the database dump (`Dump.sql`); wrote the first database-backed playlists query (a member's playlists and their songs); and changed login to record the logged-in user's ID.
 - **Sarah Reneau:** Added scene switching with the navigation dropdown and the first Browse, User Info, Playlists, Admin, and Logout page layouts; created the `Song`, `Playlist`, and `Stream` classes; added award browsing to song search; and wrote the first versions of the members-who-streamed and hourly-trend admin queries.
 - **Landen Riley:** Set up the Maven build and `.env` configuration; wrote the JDBC connection layer (AWS RDS, local database, offline mode); connected login and song browsing to MySQL; reorganized the code into `gui`, `obj`, `repo`, and `jdbc` packages with `Navigator` and separate page classes; moved the SQL into `src/scripts`; added user sessions and account creation; and wrote the README and `SCHEMA_MAP.md`.
+-Honorary Group Sacrifice:  Ian crying in the corner 
 
 ## Project Assignment
 
