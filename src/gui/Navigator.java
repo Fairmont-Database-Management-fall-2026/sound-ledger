@@ -92,11 +92,11 @@ public class Navigator {
         dropDownMenu.setPromptText("Select an option");
         refreshOptions(dropDownMenu);
         dropDownMenu.setOnShowing(event -> refreshOptions(dropDownMenu));
-        // TODO: returning to Browse Songs a second time leaves this dropdown in a bad state; fix later.
         dropDownMenu.setOnAction(event -> {
             String selectedOption = dropDownMenu.getValue();
             if (selectedOption != null) {
                 show(selectedOption);
+                dropDownMenu.setValue(null);
             }
         });
         return dropDownMenu;
