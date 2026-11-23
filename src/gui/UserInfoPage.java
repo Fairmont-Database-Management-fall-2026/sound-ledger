@@ -13,9 +13,9 @@ import java.sql.SQLException;
 public class UserInfoPage {
 
     /**
-     * Builds the streaming history tab and navigation.
+     * Builds the streaming history tab.
      *
-     * @param navigator        used to build the navigation dropdown
+     * @param navigator        used to reload the history on each visit
      * @param streamRepository source of the streaming history rows
      * @param session          supplies the logged-in user's id
      * @return the user info page
@@ -37,7 +37,6 @@ public class UserInfoPage {
                 () -> loadHistory(historyTable, streamRepository, session));
 
         userInfoPage.getChildren().addAll(userInfoLabel, tabs);
-        userInfoPage.getChildren().addAll(PageLayout.navigation(navigator));
 
         return userInfoPage;
     }

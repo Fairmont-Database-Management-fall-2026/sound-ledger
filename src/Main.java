@@ -12,6 +12,7 @@ import gui.LogoutPage;
 import gui.Navigator;
 import gui.PlaylistsPage;
 import gui.Session;
+import gui.Sidebar;
 import gui.UserInfoPage;
 import javafx.application.Application;
 import javafx.application.HostServices;
@@ -79,23 +80,26 @@ public class Main extends Application {
                                       StreamRepository streamRepository, PlaylistRepository playlistRepository,
                                       HostServices hostServices) {
         navigator.register(Navigator.BROWSE,
-                pageScene(BrowsePage.create(songRepository, navigator, session, hostServices)));
-        navigator.register(Navigator.USER_INFO, pageScene(UserInfoPage.create(navigator, streamRepository, session)));
+                pageScene(BrowsePage.create(songRepository, session, hostServices), navigator, session));
+        navigator.register(Navigator.USER_INFO,
+                pageScene(UserInfoPage.create(navigator, streamRepository, session), navigator, session));
         navigator.register(Navigator.PLAYLISTS,
-                pageScene(PlaylistsPage.create(playlistRepository, navigator, session, hostServices)));
+                pageScene(PlaylistsPage.create(playlistRepository, navigator, session, hostServices), navigator, session));
         navigator.register(Navigator.ADMIN,
-                pageScene(AdminPage.createAdminPage(navigator.createDropDown(), streamRepository)));
-        navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator, session)));
+                pageScene(AdminPage.createAdminPage(streamRepository), navigator, session));
+        navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator, session), navigator, session));
     }
 
     /**
-     * Wraps a page in a scene at the standard page size.
+     * Wraps a page in a scene with the side menu at the standard page size.
      *
-     * @param root the page to show
-     * @return a scene that holds the page
+     * @param content the page to show
+     * @param navigator used by the side menu to switch pages
+     * @param session used by the side menu to show the Admin and Login or Logout options
+     * @return a scene that holds the page and its side menu
      */
-    private static Scene pageScene(Parent root) {
-        return new Scene(root, 650, 600);
+    private static Scene pageScene(Parent content, Navigator navigator, Session session) {
+        return new Scene(Sidebar.wrap(content, navigator, session), 830, 600);
     }
 
 }

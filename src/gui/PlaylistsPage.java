@@ -25,7 +25,7 @@ public class PlaylistsPage {
      * Builds one table per playlist, listing its songs.
      *
      * @param playlistRepository loads the playlists and their songs
-     * @param navigator used to build the navigation dropdown
+     * @param navigator used to reload the page on each visit
      * @param session supplies the logged-in user whose playlists are shown
      * @param hostServices used to open a song's hyperlink in the browser
      * @return the playlists page
@@ -101,9 +101,6 @@ public class PlaylistsPage {
             page[0] = 0;
             showPage.run();
         });
-
-        /* Add the navigation label and drop-down menu */
-        playlistsPage.getChildren().addAll(PageLayout.navigation(navigator));
 
         return playlistsPage;
     }

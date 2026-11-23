@@ -1,14 +1,15 @@
 package gui;
 
 import javafx.scene.Scene;
-import javafx.scene.control.ComboBox;
 import javafx.stage.Stage;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Switches the stage between registered page scenes. Provides a dropdown for navigation.
+ * Switches the stage between registered page scenes.
  */
 public class Navigator {
     /**
@@ -51,6 +52,7 @@ public class Navigator {
     private final Session session;
     private final Map<String, Scene> scenes = new HashMap<>();
     private final Map<String, Runnable> onShowActions = new HashMap<>();
+    private final List<Runnable> afterAnyShowActions = new ArrayList<>();
 
     public Navigator(Stage stage, Session session) {
         this.stage = stage;
@@ -76,6 +78,7 @@ public class Navigator {
             return;
         }
         stage.setScene(scenes.get(page));
+        afterAnyShowActions.forEach(Runnable::run);
         Runnable action = onShowActions.get(page);
         if (action != null) {
             action.run();
@@ -83,39 +86,11 @@ public class Navigator {
     }
 
     /**
-     * Builds the dropdown that switches to the chosen page's scene.
+     * Sets an action that runs after every page switch, for example to refresh the side menu.
      *
-     * @return the navigation dropdown
+     * @param action the action to run
      */
-    public ComboBox<String> createDropDown() {
-        ComboBox<String> dropDownMenu = new ComboBox<>();
-        dropDownMenu.setPromptText("Select an option");
-        refreshOptions(dropDownMenu);
-        dropDownMenu.setOnShowing(event -> refreshOptions(dropDownMenu));
-        dropDownMenu.setOnAction(event -> {
-            String selectedOption = dropDownMenu.getValue();
-            if (selectedOption != null) {
-                show(selectedOption);
-                dropDownMenu.setValue(null);
-            }
-        });
-        return dropDownMenu;
-    }
-
-    /**
-     * Rebuilds the dropdown options so the last entry is Logout or Login, based on the session.
-     *
-     * @param dropDownMenu the dropdown to update
-     */
-    private void refreshOptions(ComboBox<String> dropDownMenu) {
-        String authOption = session.isLoggedIn() ? LOGOUT : LOGIN;
-        dropDownMenu.getItems().setAll(BROWSE, USER_INFO, PLAYLISTS);
-        if (session.isAdmin()) {
-            dropDownMenu.getItems().add(ADMIN);
-        }
-        dropDownMenu.getItems().add(authOption);
-        if (!dropDownMenu.getItems().contains(dropDownMenu.getValue())) {
-            dropDownMenu.setValue(null);
-        }
+    public void onAnyShow(Runnable action) {
+        afterAnyShowActions.add(action);
     }
 }

@@ -3,8 +3,6 @@ package gui;
 import javafx.application.HostServices;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Node;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -15,8 +13,6 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
 import obj.Song;
-
-import java.util.List;
 
 /**
  * Shared layout helpers so every page is built the same way.
@@ -51,17 +47,6 @@ final class PageLayout {
         Label label = new Label(text);
         label.setFont(Font.font("Arial", FontWeight.BOLD, FontPosture.REGULAR, size));
         return label;
-    }
-
-    /**
-     * Builds the "Navigate to:" label and the navigation dropdown shown at the bottom of a page.
-     *
-     * @param navigator used to build the dropdown
-     * @return the label and dropdown, in display order
-     */
-    static List<Node> navigation(Navigator navigator) {
-        ComboBox<String> dropDownMenu = navigator.createDropDown();
-        return List.of(new Label("Navigate to:"), dropDownMenu);
     }
 
     /**

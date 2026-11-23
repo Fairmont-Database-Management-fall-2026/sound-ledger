@@ -12,7 +12,7 @@ public class LogoutPage {
     /**
      * Builds the logout page. Opening the page clears the logged-in user.
      *
-     * @param navigator used to build the navigation dropdown
+     * @param navigator used to switch to the login page
      * @param session the login state to clear on logout
      * @return the logout page
      */
@@ -44,9 +44,6 @@ public class LogoutPage {
         });
 
         logoutPage.getChildren().addAll(logoutLabel, logoutMessageLabel, logoutButton);
-
-        /* Add the navigation label and dropdown menu */
-        logoutPage.getChildren().addAll(PageLayout.navigation(navigator));
 
         return logoutPage;
     }

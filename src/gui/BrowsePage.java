@@ -23,13 +23,11 @@ public class BrowsePage {
      * Builds the page for searching and browsing songs.
      *
      * @param songRepository used to search and load songs
-     * @param navigator used to build the navigation dropdown
      * @param session supplies the logged-in user for the not-streamed filter
      * @param hostServices used to open a song's hyperlink in the browser
      * @return the browse page
      */
-    public static VBox create(SongRepository songRepository, Navigator navigator, Session session,
-                              HostServices hostServices) {
+    public static VBox create(SongRepository songRepository, Session session, HostServices hostServices) {
         VBox browsePage = PageLayout.page("lightgreen");
 
         /* Create the header and search section labels */
@@ -83,7 +81,6 @@ public class BrowsePage {
                 searchButton,
                 dbMessageLabel,
                 table);
-        browsePage.getChildren().addAll(PageLayout.navigation(navigator));
 
         return browsePage;
     }

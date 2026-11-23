@@ -1,7 +1,6 @@
 package gui;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -41,14 +40,14 @@ public class AdminPage {
 
         );
     }
-    /* Creates the admin page layout with navigation dropdown and tabs */
-    public static VBox createAdminPage(ComboBox<String> navDropDown, StreamRepository streamRepository) {
+    /* Creates the admin page layout with tabs */
+    public static VBox createAdminPage(StreamRepository streamRepository) {
         /* Create the admin page layout */
         VBox adminPage = PageLayout.page("lightpink");
         /* Create the admin panel heading */
         Label adminLabel = PageLayout.heading("Admin Panel", 16);
 
-        adminPage.getChildren().addAll(adminLabel, buildTabPane(streamRepository), new Label("Navigate to:"), navDropDown);
+        adminPage.getChildren().addAll(adminLabel, buildTabPane(streamRepository));
         return adminPage;
     }
 
@@ -118,7 +117,6 @@ public class AdminPage {
      * @throws SQLException if the song ID or album ID is missing, no row matches, or the update fails
      */
     public static void editSong(Connection con, Song song) throws SQLException {
-        // TODO (Landen): admin modify song, album, and artist info
         if (song.getSongId() == null) {
             throw new SQLException("Song ID is required to edit a song");
         }
@@ -128,6 +126,86 @@ public class AdminPage {
             if (statement.executeUpdate() == 0) {
                 throw new SQLException("No song found with ID " + song.getSongId());
             }
+        }
+    }
+
+    /**
+     * Edits an existing album.
+     *
+     * @param con an open connection; the caller controls commit and rollback
+     * @param albumId the album to update
+     * @param title the new title
+     * @param release the new release date in {@code yyyy-mm-dd} format
+     * @param genre the new genre, or {@code null}
+     * @param label the new record label
+     * @throws SQLException if no album matches or the update fails
+     */
+    public static void editAlbum(Connection con, int albumId, String title, String release,
+                                 String genre, String label) throws SQLException {
+        try (PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_album_update.sql"))) {
+            statement.setString(1, title);
+            statement.setDate(2, Date.valueOf(release));
+            statement.setString(3, genre);
+            statement.setString(4, label);
+            statement.setInt(5, albumId);
+            requireUpdated(statement.executeUpdate(), "album", albumId);
+        }
+    }
+
+    /**
+     * Edits an artist's state and country.
+     *
+     * @param con an open connection; the caller controls commit and rollback
+     * @param artistId the artist to update
+     * @param state the new state, or {@code null}
+     * @param country the new country
+     * @throws SQLException if no artist matches or the update fails
+     */
+    public static void editArtist(Connection con, int artistId, String state, String country) throws SQLException {
+        try (PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_artist_update.sql"))) {
+            statement.setString(1, state);
+            statement.setString(2, country);
+            statement.setInt(3, artistId);
+            requireUpdated(statement.executeUpdate(), "artist", artistId);
+        }
+    }
+
+    /**
+     * Renames a solo artist. Fails if a group still references the old name.
+     *
+     * @param con an open connection; the caller controls commit and rollback
+     * @param artistId the solo artist to rename
+     * @param name the new name
+     * @throws SQLException if no solo artist matches or the update fails
+     */
+    public static void renameSoloArtist(Connection con, int artistId, String name) throws SQLException {
+        try (PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_solo_artist_rename.sql"))) {
+            statement.setString(1, name);
+            statement.setInt(2, artistId);
+            requireUpdated(statement.executeUpdate(), "solo artist", artistId);
+        }
+    }
+
+    /**
+     * Renames a group. Fails if a group member link still references the old name.
+     *
+     * @param con an open connection; the caller controls commit and rollback
+     * @param artistId the group to rename
+     * @param name the new name
+     * @throws SQLException if no group matches or the update fails
+     */
+    public static void renameGroup(Connection con, int artistId, String name) throws SQLException {
+        try (PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_group_rename.sql"))) {
+            statement.setString(1, name);
+            statement.setInt(2, artistId);
+            requireUpdated(statement.executeUpdate(), "group", artistId);
+        }
+    }
+
+    /* Throws if an update matched no row */
+    private static void requireUpdated(int rowsUpdated, String what, int id) throws SQLException {
+        if (rowsUpdated == 0) {
+            throw new SQLException("No " + what + " found with ID " + id);
         }
     }
 
