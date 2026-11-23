@@ -22,6 +22,7 @@ public class UserInfoPage {
      */
     public static VBox create(Navigator navigator, StreamRepository streamRepository, Session session) {
         VBox userInfoPage = PageLayout.page("lightcoral");
+        // TODO (Seth): modify account profiles
         Label userInfoLabel = PageLayout.heading("User Information", 16);
 
         TableView<RankRow> historyTable = buildHistoryTable();

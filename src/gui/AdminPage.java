@@ -37,6 +37,7 @@ public class AdminPage {
                 new Tab("Hourly Streams for a Song", hourlyStreamsTab(streamRepository))
 
                 // tabs for the other querys can go here
+                // TODO (Peach): add the admin add/remove members tab here
 
         );
     }
@@ -83,6 +84,7 @@ public class AdminPage {
                 col("Streams", "streams", 90));
     }
 
+    // TODO (unassigned): add a search option to filter this tab by song title
     private static VBox membersWhoStreamedSongTab(StreamRepository streamRepository) {
         return reportTab(
                 "Members who streamed a particular song",
@@ -116,6 +118,7 @@ public class AdminPage {
      * @throws SQLException if the song ID or album ID is missing, no row matches, or the update fails
      */
     public static void editSong(Connection con, Song song) throws SQLException {
+        // TODO (Landen): admin modify song, album, and artist info
         if (song.getSongId() == null) {
             throw new SQLException("Song ID is required to edit a song");
         }
@@ -136,6 +139,7 @@ public class AdminPage {
      * @throws SQLException if the album ID is missing or the insert fails
      */
     public static void addSong(Connection con, Song song) throws SQLException {
+        // TODO (Peach): admin add/remove songs and albums; remove and album methods not written yet
         try (PreparedStatement statement = con.prepareStatement(
                 SqlScripts.load("admin_song_insert.sql"), Statement.RETURN_GENERATED_KEYS)) {
             bindSong(statement, song);

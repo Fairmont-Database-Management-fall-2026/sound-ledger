@@ -115,6 +115,7 @@ public class PlaylistsPage {
      * @return the heading label
      */
     private static Label playlistHeading(Playlist playlist) {
+        // TODO (unassigned): give names to playlists; name is shown here but not yet set on create
         return new Label(playlist.getName() + " (ID: " + playlist.getId()
                 + ", Date Created: " + playlist.getDateCreated() + ")");
     }

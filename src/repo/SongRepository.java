@@ -97,6 +97,7 @@ public class SongRepository {
             return searchMock(term, category);
         }
 
+        // TODO (unassigned): generic keyword search across all columns in the browse songs query
         /* Wrap the member script as a derived table, then apply the text search on its output columns */
         String sql = "SELECT b.title, b.artist, b.genre, b.release, b.url FROM ("
                 + stripTrailingSemicolon(MEMBER_BROWSE_SONGS) + ") b WHERE " + browseColumnFor(category) + " LIKE ?";

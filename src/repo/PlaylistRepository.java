@@ -24,6 +24,7 @@ public class PlaylistRepository {
 
     private static final String COUNT_PLAYLISTS = SqlScripts.load("app_playlist_count.sql");
     private static final String SELECT_PLAYLIST_SONGS = SqlScripts.load("app_playlists_with_songs.sql");
+    // TODO (Kensington): create/delete playlists and add/remove songs; no SQL scripts exist yet
 
     private final DatabaseConnection database;
 
