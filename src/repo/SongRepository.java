@@ -40,11 +40,11 @@ public class SongRepository {
      */
     private static List<Song> mockSongs() {
         List<Song> songs = new ArrayList<Song>();
-        songs.add(new Song("Mock Anthem", "The Placeholders", "Rock", "2024-01-15", "https://example.com/mock-anthem"));
-        songs.add(new Song("Offline Blues", "Landen & The Idiots", "Blues", "2023-06-02", "https://example.com/offline-blues"));
-        songs.add(new Song("No Connection", "Timeout", "Electronic", "2025-03-30", "https://example.com/no-connection"));
-        songs.add(new Song("Localhost Lullaby", "The Placeholders", "Folk", "2022-11-11", "https://example.com/localhost-lullaby"));
-        songs.add(new Song("3306 Reasons", "Security Group", "Pop", "2026-02-14", "https://example.com/3306-reasons"));
+        songs.add(new Song(0, "Mock Anthem", "The Placeholders", "Rock", "2024-01-15", "https://example.com/mock-anthem"));
+        songs.add(new Song(1, "Offline Blues", "Landen & The Idiots", "Blues", "2023-06-02", "https://example.com/offline-blues"));
+        songs.add(new Song(2, "No Connection", "Timeout", "Electronic", "2025-03-30", "https://example.com/no-connection"));
+        songs.add(new Song(3, "Localhost Lullaby", "The Placeholders", "Folk", "2022-11-11", "https://example.com/localhost-lullaby"));
+        songs.add(new Song(4, "3306 Reasons", "Security Group", "Pop", "2026-02-14", "https://example.com/3306-reasons"));
         return songs;
     }
 
@@ -251,6 +251,7 @@ public class SongRepository {
      */
     private static Song readSong(ResultSet resultSet) throws SQLException {
         return new Song(
+                resultSet.getInt("song_id"),
                 resultSet.getString("title"),
                 resultSet.getString("artist"),
                 resultSet.getString("genre"),

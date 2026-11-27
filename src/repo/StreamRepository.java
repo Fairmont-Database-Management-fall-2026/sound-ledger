@@ -37,7 +37,6 @@ public class StreamRepository {
      * @throws SQLException if the database operations fail
      */
     public void recordStream(int userId, int songId) throws SQLException {
-        // TODO (Kensington): mock streaming; this always writes to the database
         Connection con = database.getConnection();
         try {
             con.setAutoCommit(false);

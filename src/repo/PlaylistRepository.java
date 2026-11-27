@@ -124,7 +124,7 @@ public class PlaylistRepository {
      * @throws SQLException if a column cannot be read
      */
     private static Song readSong(ResultSet resultSet) throws SQLException {
-        return new Song(resultSet.getString("title"), resultSet.getString("artist"), resultSet.getString("genre"),
+        return new Song(resultSet.getInt("song_id"), resultSet.getString("title"), resultSet.getString("artist"), resultSet.getString("genre"),
                 resultSet.getString("release"), resultSet.getString("url"));
     }
 }
