@@ -16,13 +16,15 @@ public class Song {
     /**
      * Constructs a new Song with the specified attributes.
      *
+     * @param songId the id of the song
      * @param title the title of the song
      * @param artist the artist of the song
      * @param genre the genre of the song
      * @param releaseDate the release date of the song
      * @param hyperLink the hyperlink to the song
      */
-    public Song(String title, String artist, String genre, String releaseDate, String hyperLink) {
+    public Song(Integer songId, String title, String artist, String genre, String releaseDate, String hyperLink) {
+        this.songId = songId;
         this.title = title;
         this.artist = artist;
         this.genre = genre;
