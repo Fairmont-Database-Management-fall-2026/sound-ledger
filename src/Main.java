@@ -80,11 +80,11 @@ public class Main extends Application {
                                       StreamRepository streamRepository, PlaylistRepository playlistRepository,
                                       HostServices hostServices) {
         navigator.register(Navigator.BROWSE,
-                pageScene(BrowsePage.create(songRepository, session, hostServices), navigator, session));
+                pageScene(BrowsePage.create(songRepository, streamRepository, session, hostServices), navigator, session));
         navigator.register(Navigator.USER_INFO,
                 pageScene(UserInfoPage.create(navigator, streamRepository, session), navigator, session));
         navigator.register(Navigator.PLAYLISTS,
-                pageScene(PlaylistsPage.create(playlistRepository, navigator, session, hostServices), navigator, session));
+                pageScene(PlaylistsPage.create(playlistRepository, streamRepository, navigator, session, hostServices), navigator, session));
         navigator.register(Navigator.ADMIN,
                 pageScene(AdminPage.createAdminPage(streamRepository), navigator, session));
         navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator, session), navigator, session));
