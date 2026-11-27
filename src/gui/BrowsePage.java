@@ -14,6 +14,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 import obj.Song;
 import repo.SongRepository;
+import repo.StreamRepository;
 
 import java.util.List;
 
@@ -23,11 +24,12 @@ public class BrowsePage {
      * Builds the page for searching and browsing songs.
      *
      * @param songRepository used to search and load songs
+     * @param streamRepository used to record streams
      * @param session supplies the logged-in user for the not-streamed filter
      * @param hostServices used to open a song's hyperlink in the browser
      * @return the browse page
      */
-    public static VBox create(SongRepository songRepository, Session session, HostServices hostServices) {
+    public static VBox create(SongRepository songRepository, StreamRepository streamRepository, Session session, HostServices hostServices) {
         VBox browsePage = PageLayout.page("lightgreen");
 
         /* Create the header and search section labels */
@@ -61,7 +63,7 @@ public class BrowsePage {
         /* Create the results table and load the full song list */
         TableView<Song> table = new TableView<>();
         table.setItems(songsList);
-        TableColumn<Song, String> hyperLinkColumn = PageLayout.linkColumn("Hyperlink", hostServices);
+        TableColumn<Song, String> hyperLinkColumn = PageLayout.linkColumn("Hyperlink", hostServices, streamRepository, session);
         hyperLinkColumn.setMinWidth(200);
         table.getColumns().addAll(List.of(
                 songColumn("Song Title", "title", 150),

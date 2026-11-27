@@ -14,6 +14,8 @@ import javafx.scene.layout.VBox;
 import obj.Playlist;
 import obj.Song;
 import repo.PlaylistRepository;
+import repo.StreamRepository;
+import gui.Session;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -30,7 +32,7 @@ public class PlaylistsPage {
      * @param hostServices used to open a song's hyperlink in the browser
      * @return the playlists page
      */
-    public static VBox create(PlaylistRepository playlistRepository, Navigator navigator, Session session,
+    public static VBox create(PlaylistRepository playlistRepository, StreamRepository streamRepository, Navigator navigator, Session session,
                               HostServices hostServices) {
         /* Create the layout and title label for the playlists page */
         VBox playlistsPage = PageLayout.page("lightblue");
@@ -71,7 +73,7 @@ public class PlaylistsPage {
                 for (Playlist playlist : playlists) { // The query already returns only this user's playlists
                     rows.add(playlistHeading(playlist));
                     
-                    rows.add(songTable(playlist.getSongs(), hostServices));
+                    rows.add(songTable(playlist.getSongs(), hostServices, streamRepository, session));
                 }
                 entries.getChildren().setAll(rows);
                 countLabel.setText("Page " + (page[0] + 1) + " of " + pageCount + " (" + total + " playlists)");
@@ -124,14 +126,14 @@ public class PlaylistsPage {
      * @param hostServices used to open a song's hyperlink in the browser
      * @return the song table
      */
-    private static TableView<Song> songTable(List<Song> songs, HostServices hostServices) {
+    private static TableView<Song> songTable(List<Song> songs, HostServices hostServices, StreamRepository streamRepository, Session session) {
         TableView<Song> songTable = new TableView<>();
         songTable.getColumns().addAll(List.of(
                 songColumn("Title", "title"),
                 songColumn("Artist", "artist"),
                 songColumn("Genre", "genre"),
                 songColumn("Release Date", "releaseDate"),
-                PageLayout.linkColumn("HyperLink", hostServices)));
+                PageLayout.linkColumn("HyperLink", hostServices, streamRepository, session)));
         songTable.setItems(FXCollections.observableArrayList(songs));
         return songTable;
     }

@@ -12,6 +12,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
 import javafx.scene.text.FontWeight;
+import java.sql.SQLException;
+import repo.StreamRepository;
 import obj.Song;
 
 /**
@@ -57,14 +59,21 @@ final class PageLayout {
      * @param hostServices used to open the link in the browser
      * @return the configured column
      */
-    static TableColumn<Song, String> linkColumn(String header, HostServices hostServices) {
+    static TableColumn<Song, String> linkColumn(String header, HostServices hostServices, StreamRepository streamRepository, Session session) {
         TableColumn<Song, String> column = new TableColumn<>(header);
         column.setCellValueFactory(new PropertyValueFactory<Song, String>("hyperLink"));
         column.setCellFactory(tableColumn -> new TableCell<Song, String>() {
             private final Hyperlink link = new Hyperlink();
 
             {
-                link.setOnAction(event -> hostServices.showDocument(getItem()));
+                link.setOnAction(event -> {
+                    Song song = getTableRow().getItem();
+                    int userId = session.getUserId();
+                    try {
+                        streamRepository.recordStream(userId, song.getSongId());
+                    } catch (SQLException e) {}
+                    hostServices.showDocument(getItem());
+                });
             }
 
             @Override
