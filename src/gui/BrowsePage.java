@@ -3,6 +3,7 @@ package gui;
 import javafx.application.HostServices;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -11,6 +12,8 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import obj.Song;
 import repo.SongRepository;
@@ -63,6 +66,8 @@ public class BrowsePage {
         /* Create the results table and load the full song list */
         TableView<Song> table = new TableView<>();
         table.setItems(songsList);
+        table.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(table, Priority.ALWAYS);
         TableColumn<Song, String> hyperLinkColumn = PageLayout.linkColumn("Hyperlink", hostServices, streamRepository, session);
         hyperLinkColumn.setMinWidth(200);
         table.getColumns().addAll(List.of(
@@ -73,16 +78,16 @@ public class BrowsePage {
                 hyperLinkColumn));
         loadAllSongs(songRepository, songsList, dbMessageLabel);
 
-        browsePage.getChildren().addAll(
-                browseLabel,
-                searchLabel,
-                searchField,
-                searchCategoryComboBox,
-                awardCheckBox,
-                notStreamedCheckBox,
-                searchButton,
-                dbMessageLabel,
-                table);
+        /* Lay out the search inputs on one row and the optional filters on another */
+        searchField.setPrefWidth(320);
+        searchCategoryComboBox.setPrefWidth(150);
+        HBox searchRow = new HBox(10, searchField, searchCategoryComboBox, searchButton);
+        searchRow.setAlignment(Pos.CENTER);
+
+        HBox filterRow = new HBox(20, awardCheckBox, notStreamedCheckBox);
+        filterRow.setAlignment(Pos.CENTER);
+
+        browsePage.getChildren().addAll(browseLabel, searchLabel, searchRow, filterRow, dbMessageLabel, table);
 
         return browsePage;
     }
