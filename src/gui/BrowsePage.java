@@ -42,7 +42,7 @@ public class BrowsePage {
 
         /* Create the search category dropdown */
         ComboBox<String> searchCategoryComboBox = new ComboBox<>();
-        searchCategoryComboBox.getItems().addAll("Title", "Artist", "Genre", "Release Date");
+        searchCategoryComboBox.getItems().addAll("All", "Title", "Artist", "Genre", "Release Date");
         searchCategoryComboBox.setPromptText("Select category");
         searchCategoryComboBox.setValue("Title");
         

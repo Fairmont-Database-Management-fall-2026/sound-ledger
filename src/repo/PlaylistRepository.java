@@ -24,7 +24,8 @@ public class PlaylistRepository {
 
     private static final String COUNT_PLAYLISTS = SqlScripts.load("app_playlist_count.sql");
     private static final String SELECT_PLAYLIST_SONGS = SqlScripts.load("app_playlists_with_songs.sql");
-    // TODO (Kensington): create/delete playlists and add/remove songs; no SQL scripts exist yet
+    private static final String INSERT_PLAYLIST = SqlScripts.load("app_playlist_insert.sql");
+    // TODO (Kensington): delete playlists and add/remove songs; no SQL scripts exist yet
 
     private final DatabaseConnection database;
 
@@ -52,6 +53,22 @@ public class PlaylistRepository {
                 resultSet.next();
                 return resultSet.getInt(1);
             }
+        }
+    }
+
+    /**
+     * Creates a new, empty playlist for a user. The creation time is set by the database.
+     *
+     * @param userId the owner's user ID
+     * @param name the playlist name, at most 45 characters
+     * @throws SQLException if the database insert fails
+     */
+    public void createPlaylist(int userId, String name) throws SQLException {
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(INSERT_PLAYLIST)) {
+            statement.setInt(1, userId);
+            statement.setString(2, name);
+            statement.executeUpdate();
         }
     }
 

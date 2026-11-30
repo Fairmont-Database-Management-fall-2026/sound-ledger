@@ -91,17 +91,21 @@ public class StreamRepository {
     public List<RankRow> getTopArtists() throws SQLException {
         return queryRankings(TOP_ARTISTS, false);
     }
-    // Peach's query #1: members who streamed a particular song
-    public List<RankRow> getMembersWhoStreamedSong() throws SQLException {
+    // Peach's query #1: members who streamed songs, optionally filtered by a title fragment (null or blank = all songs)
+    public List<RankRow> getMembersWhoStreamedSong(String titleFilter) throws SQLException {
+        String filter = (titleFilter == null || titleFilter.isBlank()) ? null : titleFilter.trim();
         List<RankRow> rows = new ArrayList<>();
         try (Connection con = database.getConnection();
-             PreparedStatement ps = con.prepareStatement(MEMBERS_STREAM_BY_SONG);
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                rows.add(new RankRow(rows.size() + 1,
-                        rs.getString("title"),
-                        rs.getString("username"),
-                        rs.getLong("plays")));
+             PreparedStatement ps = con.prepareStatement(MEMBERS_STREAM_BY_SONG)) {
+            ps.setString(1, filter);
+            ps.setString(2, filter);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new RankRow(rows.size() + 1,
+                            rs.getString("title"),
+                            rs.getString("username"),
+                            rs.getLong("plays")));
+                }
             }
         }
         return rows;

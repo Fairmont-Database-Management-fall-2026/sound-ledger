@@ -8,6 +8,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -51,7 +52,11 @@ public class PlaylistsPage {
         Button nextButton = new Button("Next");
         HBox pager = new HBox(10, previousButton, countLabel, nextButton);
         pager.setAlignment(Pos.CENTER);
-        playlistsPage.getChildren().addAll(entries, pager);
+        /* Button to create a named playlist, with an error line for invalid names or failures */
+        Button newPlaylistButton = new Button("New Playlist");
+        Label createError = new Label();
+        createError.setStyle("-fx-text-fill: red;");
+        playlistsPage.getChildren().addAll(newPlaylistButton, createError, entries, pager);
 
         Runnable showPage = () -> { /* Show the current page of the logged-in user's playlists */
             Integer userId = session.getUserId();
@@ -96,6 +101,37 @@ public class PlaylistsPage {
             page[0]++;
             showPage.run();
         });
+        /* Create a playlist with the name the user enters, then show the page where it is listed */
+        newPlaylistButton.setOnAction(event -> {
+            Integer userId = session.getUserId();
+            if (userId == null) {
+                createError.setText("Log in to create a playlist.");
+                return;
+            }
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle("New Playlist");
+            dialog.setHeaderText(null);
+            dialog.setContentText("Playlist name:");
+            dialog.showAndWait().ifPresent(input -> {
+                String name = input.trim();
+                if (name.isEmpty()) {
+                    createError.setText("Playlist name can't be blank.");
+                    return;
+                }
+                if (name.length() > 45) {
+                    createError.setText("Playlist name must be 45 characters or fewer.");
+                    return;
+                }
+                try {
+                    playlistRepository.createPlaylist(userId, name);
+                    createError.setText("");
+                    page[0] = Integer.MAX_VALUE; // showPage clamps this to the last page
+                    showPage.run();
+                } catch (SQLException e) {
+                    createError.setText("Couldn't create playlist: " + e.getMessage());
+                }
+            });
+        });
         /* Show the initial page */
         showPage.run();
         /* Reload from the first page each time the page is opened, so it reflects the current login */
@@ -114,7 +150,6 @@ public class PlaylistsPage {
      * @return the heading label
      */
     private static Label playlistHeading(Playlist playlist) {
-        // TODO (unassigned): give names to playlists; name is shown here but not yet set on create
         return new Label(playlist.getName() + " (ID: " + playlist.getId()
                 + ", Date Created: " + playlist.getDateCreated() + ")");
     }

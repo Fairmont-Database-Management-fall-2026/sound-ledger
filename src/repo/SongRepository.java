@@ -85,7 +85,7 @@ public class SongRepository {
      * {@code notStreamedBy} are ignored and only the text search runs.
      *
      * @param term the text to look for
-     * @param category the field to search: {@code Title}, {@code Artist}, {@code Genre}, or {@code Release Date}
+     * @param category the field to search: {@code All}, {@code Title}, {@code Artist}, {@code Genre}, or {@code Release Date}
      * @param awardOnly true to keep only songs that have won an award
      * @param notStreamedBy a member's user ID to keep only songs that member has not streamed, or {@code null} to skip
      * @return matching songs
@@ -97,10 +97,19 @@ public class SongRepository {
             return searchMock(term, category);
         }
 
-        // TODO (unassigned): generic keyword search across all columns in the browse songs query
-        /* Wrap the member script as a derived table, then apply the text search on its output columns */
-        String sql = "SELECT b.title, b.artist, b.genre, b.release, b.url FROM ("
-                + stripTrailingSemicolon(MEMBER_BROWSE_SONGS) + ") b WHERE " + browseColumnFor(category) + " LIKE ?";
+        /* Wrap the member script as a derived table, then apply the text search on its output columns.
+           "All" matches the term against every searchable column. song_id is selected because readSong needs it. */
+        String where;
+        int termCount;
+        if ("All".equals(category)) {
+            where = "(b.title LIKE ? OR b.album LIKE ? OR b.artist LIKE ? OR b.genre LIKE ? OR b.release LIKE ?)";
+            termCount = 5;
+        } else {
+            where = browseColumnFor(category) + " LIKE ?";
+            termCount = 1;
+        }
+        String sql = "SELECT b.song_id, b.title, b.artist, b.genre, b.release, b.url FROM ("
+                + stripTrailingSemicolon(MEMBER_BROWSE_SONGS) + ") b WHERE " + where;
 
         List<Song> songs = new ArrayList<>();
         try (Connection connection = database.getConnection();
@@ -124,7 +133,10 @@ public class SongRepository {
             for (int n = 0; n < 4; n++) {
                 statement.setNull(i++, Types.VARCHAR);
             }
-            statement.setString(i, "%" + term + "%");
+            String pattern = "%" + term + "%";
+            for (int n = 0; n < termCount; n++) {
+                statement.setString(i++, pattern);
+            }
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
@@ -174,12 +186,32 @@ public class SongRepository {
         List<Song> matches = new ArrayList<Song>();
         String needle = term == null ? "" : term.toLowerCase();
         for (Song song : mockSongs()) {
-            String haystack = fieldOf(song, category);
-            if (haystack != null && haystack.toLowerCase().contains(needle)) {
+            if (matchesCategory(song, needle, category)) {
                 matches.add(song);
             }
         }
         return matches;
+    }
+
+    /**
+     * Checks one song against a search category. "All" checks every searchable field.
+     *
+     * @param song the song to check
+     * @param needle the lower-case text to look for
+     * @param category the search category
+     * @return true if the song matches
+     */
+    private static boolean matchesCategory(Song song, String needle, String category) {
+        if ("All".equals(category)) {
+            for (String field : List.of("Title", "Artist", "Genre", "Release Date")) {
+                if (matchesCategory(song, needle, field)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        String haystack = fieldOf(song, category);
+        return haystack != null && haystack.toLowerCase().contains(needle);
     }
 
     /**

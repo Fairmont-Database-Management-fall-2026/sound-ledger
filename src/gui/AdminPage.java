@@ -1,12 +1,15 @@
 package gui;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import jdbc.SqlScripts;
 import obj.RankRow;
@@ -83,14 +86,27 @@ public class AdminPage {
                 col("Streams", "streams", 90));
     }
 
-    // TODO (unassigned): add a search option to filter this tab by song title
+    /* Creates the "Members Who Streamed a Song" tab, with a song title filter */
     private static VBox membersWhoStreamedSongTab(StreamRepository streamRepository) {
-        return reportTab(
-                "Members who streamed a particular song",
-                streamRepository::getMembersWhoStreamedSong,
-                col("Song Title", "title", 220),
-                col("Member Name", "artist", 200),
-                col("Streams", "streams", 90));
+        TableView<RankRow> table = new TableView<>();
+        table.getColumns().add(col("Song Title", "title", 220));
+        table.getColumns().add(col("Member Name", "artist", 200));
+        table.getColumns().add(col("Streams", "streams", 90));
+
+        TextField titleField = new TextField();
+        titleField.setPromptText("Filter by song title (leave blank for all songs)");
+        Button searchButton = new Button("Search");
+
+        Runnable load = () -> fillTable(table,
+                () -> streamRepository.getMembersWhoStreamedSong(titleField.getText()));
+        searchButton.setOnAction(event -> load.run());
+        titleField.setOnAction(event -> load.run());
+        load.run();
+
+        HBox searchBar = new HBox(10, titleField, searchButton);
+        VBox box = new VBox(10, new Label("Members who streamed a particular song"), searchBar, table);
+        box.setPadding(new Insets(10));
+        return box;
     }
     private static VBox hourlyStreamsTab(StreamRepository streamRepository) {
         return reportTab(
