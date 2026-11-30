@@ -7,8 +7,10 @@ import javafx.scene.control.*;
 import javafx.scene.layout.VBox;
 import obj.RankRow;
 import repo.StreamRepository;
+import repo.UserRepository;
 
 import java.sql.SQLException;
+
 
 public class UserInfoPage {
 
@@ -20,9 +22,9 @@ public class UserInfoPage {
      * @param session          supplies the logged-in user's id
      * @return the user info page
      */
-    public static VBox create(Navigator navigator, StreamRepository streamRepository, Session session) {
+    public static VBox create(Navigator navigator, StreamRepository streamRepository,
+                              UserRepository userRepository, Session session) {
         VBox userInfoPage = PageLayout.page("lightcoral");
-        // TODO (Seth): modify account profiles
         Label userInfoLabel = PageLayout.heading("User Information", 16);
 
         TableView<RankRow> historyTable = buildHistoryTable();
@@ -30,11 +32,18 @@ public class UserInfoPage {
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         // The table belongs only inside the tab; adding it to the page too would move it out.
+
+        ProfileTab profileTab = new ProfileTab(userRepository, session);
+        tabs.getTabs().add(new Tab("Profile", profileTab.getRoot()));
         tabs.getTabs().add(new Tab("History", tabContent("Your streams, newest first", historyTable)));
 
-        // Reloads on every visit so newly played streams appear.
-        navigator.onShow(Navigator.USER_INFO,
-                () -> loadHistory(historyTable, streamRepository, session));
+
+        // Reloads on every visit so newly played streams and the current profile appear.
+        // Navigator keeps one action per page, so both reloads share this one.
+        navigator.onShow(Navigator.USER_INFO, () -> {
+            loadHistory(historyTable, streamRepository, session);
+            profileTab.load();
+        });
 
         userInfoPage.getChildren().addAll(userInfoLabel, tabs);
 
@@ -129,7 +138,5 @@ public class UserInfoPage {
             table.setPlaceholder(new Label("Could not load history: " + e.getMessage()));
         }
     }
-
-
 
 }

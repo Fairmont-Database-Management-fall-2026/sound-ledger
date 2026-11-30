@@ -1,6 +1,7 @@
 package repo;
 import jdbc.DatabaseConnection;
 import jdbc.SqlScripts;
+import obj.Profile;
 import obj.User;
 
 import java.sql.Connection;
@@ -8,6 +9,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Checks login credentials against and adds accounts to the {@code user} table.
@@ -20,6 +23,13 @@ public class UserRepository {
     private static final String AUTHENTICATE_SQL = SqlScripts.load("app_user_authenticate.sql");
     private static final String USERNAME_EXISTS_SQL = SqlScripts.load("app_user_username_exists.sql");
     private static final String CREATE_USER_SQL = SqlScripts.load("app_user_create.sql");
+    private static final String SELECT_PROFILE_SQL = SqlScripts.load("app_user_profile_select.sql");
+    private static final String UPDATE_PROFILE_SQL = SqlScripts.load("app_user_profile_update.sql");
+    private static final String UPDATE_PASSWORD_SQL = SqlScripts.load("app_user_password_update.sql");
+    private static final String USERNAME_TAKEN_BY_OTHER_SQL = SqlScripts.load("app_user_username_taken_by_other.sql");
+    private static final String UPDATE_PLAN_SQL = SqlScripts.load("app_member_plan_update.sql");
+    private static final String SELECT_PLANS_SQL = SqlScripts.load("app_subscription_plans.sql");
+
 
     private final DatabaseConnection database;
 
@@ -76,18 +86,6 @@ public class UserRepository {
         }
     }
 
-    /**
-     * Adds a member account unless the username is already taken.
-     *
-     * @param name the full name
-     * @param email the email address
-     * @param address the mailing address
-     * @param phone the phone number, or {@code null} if none was given
-     * @param username the login name, which must be unused
-     * @param password the password
-     * @return {@code true} if the account was created, {@code false} if the username is taken
-     * @throws SQLException if the database query fails
-     */
     public boolean createUser(String name, String email, String address, Long phone,
                               String username, String password) throws SQLException {
         try (Connection connection = database.getConnection()) {
@@ -128,6 +126,125 @@ public class UserRepository {
             }
         }
     }
+
+    public Profile getProfile(int userId) throws SQLException {
+        if (database.isOffline()) {
+            return userId == 1
+                    ? new Profile("admin", "admin@example.com", "12 Falcon Lane", 1234567890L, "admin", null)
+                    : new Profile("Offline Member", "member@example.com", "1 Mock Street", null, "member", "Single");
+        }
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_PROFILE_SQL)) {
+            statement.setInt(1, userId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (!resultSet.next()) {
+                    return null;
+                }
+                long phone = resultSet.getLong("phone");
+                Long phoneOrNull = resultSet.wasNull() ? null : phone;
+                return new Profile(
+                        resultSet.getString("name"),
+                        resultSet.getString("email"),
+                        resultSet.getString("address"),
+                        phoneOrNull,
+                        resultSet.getString("username"),
+                        resultSet.getString("plan"));
+            }
+        }
+    }
+
+    public List<String> getPlans() throws SQLException {
+        List<String> plans = new ArrayList<>();
+        if (database.isOffline()) {
+            plans.add("Single");
+            plans.add("Triple");
+            return plans;
+        }
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_PLANS_SQL);
+             ResultSet resultSet = statement.executeQuery()) {
+            while (resultSet.next()) {
+                plans.add(resultSet.getString("name"));
+            }
+        }
+        return plans;
+    }
+    public boolean updateProfile(int userId, String name, String email, String address, Long phone,
+                                 String username, String plan) throws SQLException {
+        requireOnline();
+        try (Connection connection = database.getConnection()) {
+            if (usernameTakenByOther(connection, username, userId)) {
+                return false;
+            }
+            boolean oldAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement statement = connection.prepareStatement(UPDATE_PROFILE_SQL)) {
+                    statement.setString(1, name);
+                    statement.setString(2, email);
+                    statement.setString(3, address);
+                    if (phone == null) {
+                        statement.setNull(4, Types.BIGINT);
+                    } else {
+                        statement.setLong(4, phone);
+                    }
+                    statement.setString(5, username);
+                    statement.setInt(6, userId);
+                    if (statement.executeUpdate() != 1) {
+                        throw new SQLException("No user with ID " + userId);
+                    }
+                }
+                if (plan != null) {
+                    try (PreparedStatement statement = connection.prepareStatement(UPDATE_PLAN_SQL)) {
+                        statement.setString(1, plan);
+                        statement.setInt(2, userId);
+                        statement.executeUpdate();
+                    }
+                }
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(oldAutoCommit);
+            }
+            return true;
+        }
+    }
+
+    public boolean changePassword(int userId, String currentPassword, String newPassword) throws SQLException {
+        requireOnline();
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(UPDATE_PASSWORD_SQL)) {
+            statement.setString(1, newPassword);
+            statement.setInt(2, userId);
+            statement.setString(3, currentPassword);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    private static boolean usernameTakenByOther(Connection connection, String username, int userId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(USERNAME_TAKEN_BY_OTHER_SQL)) {
+            statement.setString(1, username);
+            statement.setInt(2, userId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                resultSet.next();
+                return resultSet.getInt(1) == 1;
+            }
+        }
+    }
+
+    private void requireOnline() throws SQLException {
+        if (database.isOffline()) {
+            throw new SQLException("Profile changes need a database connection (offline mode).");
+        }
+    }
+
+
+
+
 }
 
 

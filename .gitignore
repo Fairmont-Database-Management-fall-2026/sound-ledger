@@ -2,6 +2,7 @@
 .env
 *.env
 !.env.example
+jdbc/DatabaseConnection.java
 
 # Maven
 target/
