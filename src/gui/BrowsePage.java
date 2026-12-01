@@ -20,6 +20,8 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import java.sql.SQLException;
+import obj.Playlist;
 import obj.Song;
 import obj.User;
 import repo.PlaylistRepository;
@@ -87,14 +89,19 @@ public class BrowsePage {
                     dialog.initOwner(button.getScene().getWindow());
                     dialog.getDialogPane().getButtonTypes().add(ButtonType.APPLY);
                     MenuButton menu = new MenuButton("Playlists");
-                    for (String playlist : PlaylistRepository.getPlaylistsNames(User.id)) {
-                        CheckBox box = new CheckBox(playlist);
-                        CustomMenuItem item = new CustomMenuItem(box, false);
-                        menu.getItems().add(item);
-                        box.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
-                            PlaylistRepository.changePlaylist(User.id, box.getText(), isSelected);
-                        });
-                    }
+                    try {
+                        for (Playlist playlist : PlaylistRepository.getPlaylistPage(User.id, 0, Integer.MAX_VALUE)) {
+                            CheckBox box = new CheckBox(playlist.getName());
+                            CustomMenuItem item = new CustomMenuItem(box, false);
+                            menu.getItems().add(item);
+                            for (int i = 0; i < playlist.getSongs().size(); i++)
+                                if (playlist.getSongs().get(i).getSongId() == ((Song)getTableRow().getItem()).getSongId())
+                                    box.setSelected(true);
+                            box.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+                                PlaylistRepository.changePlaylist(User.id, box.getText(), isSelected);
+                            });
+                        }
+                    } catch (SQLException e) {}
                     dialog.getDialogPane().setContent(new VBox(10, menu));
                     dialog.showAndWait();
                 });
