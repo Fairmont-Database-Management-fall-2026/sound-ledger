@@ -23,19 +23,20 @@ import java.util.Map;
 public class PlaylistRepository {
 
     private static final String COUNT_PLAYLISTS = SqlScripts.load("app_playlist_count.sql");
+    private static final String SELECT_PLAYLISTS_NAMES = SqlScripts.load("member_playlists_names.sql");
     private static final String SELECT_PLAYLIST_SONGS = SqlScripts.load("app_playlists_with_songs.sql");
     private static final String INSERT_PLAYLIST = SqlScripts.load("app_playlist_insert.sql");
     // TODO (Kensington): delete playlists and add/remove songs; no SQL scripts exist yet
 
-    private final DatabaseConnection database;
+    private static DatabaseConnection database;
 
     /**
      * Creates a repository that reads through the given connection source.
      *
      * @param database the connection provider
      */
-    public PlaylistRepository(DatabaseConnection database) {
-        this.database = database;
+    public PlaylistRepository(DatabaseConnection databaseConnection) {
+        database = databaseConnection;
     }
 
     /**
@@ -71,7 +72,27 @@ public class PlaylistRepository {
             statement.executeUpdate();
         }
     }
-
+    
+    /**
+     * Returns names of playlists owned by a user.
+     *
+     * @param userId the owner's user ID
+     * @return list of playlist names for that user
+     * @throws SQLException if the database query fails
+     */
+    public static List<String> getPlaylistsNames(int userId) {
+        List<String> names = new ArrayList<>();
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(SELECT_PLAYLISTS_NAMES)) {
+            statement.setInt(1, userId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next())
+                    names.add(resultSet.getString("name"));
+            }
+        } catch (SQLException e) {}
+        return names;
+    }
+    
     /**
      * Returns one page of a user's playlists with their songs.
      *
@@ -131,6 +152,17 @@ public class PlaylistRepository {
         if (title != null) { // empty playlists come back with no song columns
             playlist.addSong(readSong(resultSet));
         }
+    }
+
+    /**
+     * Updates the song in a playlist
+     *
+     * @param userId the owner's user id
+     * @param name the playlist's name
+     * @param add specifies adding or removing the song
+     */
+    public static void changePlaylist(int userId, String name, boolean add) {
+        System.out.println();
     }
 
     /**
