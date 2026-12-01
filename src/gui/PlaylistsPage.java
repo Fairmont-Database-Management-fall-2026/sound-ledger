@@ -72,7 +72,7 @@ public class PlaylistsPage {
                 int total = playlistRepository.getPlaylistCount(userId);
                 int pageCount = Math.max(1, (total + pageSize - 1) / pageSize);
                 page[0] = Math.min(page[0], pageCount - 1);
-                List<Playlist> playlists = playlistRepository.getPlaylistPage(userId, page[0] * pageSize, pageSize);
+                List<Playlist> playlists = PlaylistRepository.getPlaylistPage(userId, page[0] * pageSize, pageSize);
                 
                 List<Node> rows = new ArrayList<>();
                 for (Playlist playlist : playlists) { // The query already returns only this user's playlists
