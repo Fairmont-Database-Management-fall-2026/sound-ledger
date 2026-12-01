@@ -74,26 +74,6 @@ public class PlaylistRepository {
     }
     
     /**
-     * Returns names of playlists owned by a user.
-     *
-     * @param userId the owner's user ID
-     * @return list of playlist names for that user
-     * @throws SQLException if the database query fails
-     */
-    public static List<String> getPlaylistsNames(int userId) {
-        List<String> names = new ArrayList<>();
-        try (Connection connection = database.getConnection();
-             PreparedStatement statement = connection.prepareStatement(SELECT_PLAYLISTS_NAMES)) {
-            statement.setInt(1, userId);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next())
-                    names.add(resultSet.getString("name"));
-            }
-        } catch (SQLException e) {}
-        return names;
-    }
-    
-    /**
      * Returns one page of a user's playlists with their songs.
      *
      * @param userId the owner's user ID
@@ -102,7 +82,7 @@ public class PlaylistRepository {
      * @return the playlists on the page, in playlist ID order
      * @throws SQLException if the database query fails
      */
-    public List<Playlist> getPlaylistPage(int userId, int offset, int limit) throws SQLException {
+    public static List<Playlist> getPlaylistPage(int userId, int offset, int limit) throws SQLException {
         Map<Integer, Playlist> playlists = new LinkedHashMap<>();
 
         try (Connection connection = database.getConnection();
