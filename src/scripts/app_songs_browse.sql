@@ -1,5 +1,6 @@
 -- Every song with its artist. The caller may append a WHERE clause.
-SELECT s.title,
+SELECT s.song_id,
+       s.title,
        IFNULL(sa.name, g.name) AS artist,
        s.genre,
        s.release,

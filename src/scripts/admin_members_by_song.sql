@@ -1,10 +1,8 @@
--- Members who streamed one song, with their stream count. Bind song_id.
-SELECT u.user_id,
-       u.name,
-       COUNT(*) AS streams
+-- Members who streamed songs, with their stream count. Bind NULL to skip the title filter, or a title fragment twice.
+SELECT s.title, u.username, COUNT(*) AS plays
 FROM stream st
-JOIN member m ON m.user_id = st.user_id
-JOIN user u ON u.user_id = m.user_id
-WHERE st.song_id = ?
-GROUP BY u.user_id, u.name
-ORDER BY streams DESC;
+         JOIN song s   ON s.song_id = st.song_id
+         JOIN `user` u ON u.user_id = st.user_id
+WHERE (? IS NULL OR s.title LIKE CONCAT('%', ?, '%'))
+GROUP BY s.song_id, u.user_id, s.title, u.username
+ORDER BY s.title, plays DESC, u.username

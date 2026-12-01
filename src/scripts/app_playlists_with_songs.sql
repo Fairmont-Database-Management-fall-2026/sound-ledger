@@ -1,10 +1,11 @@
--- One page of playlists with their songs. Bind limit, then offset.
+-- One page of one user's playlists with their songs. Bind user_id, then limit, then offset.
 
 -- Page the playlists first so LIMIT counts playlists, not joined rows.
 SELECT p.playlist_id,
        p.user_id,
        p.name,
        p.created,
+       s.song_id,
        s.title,
        IFNULL(sa.name, g.name) AS artist,
        s.genre,
@@ -12,6 +13,7 @@ SELECT p.playlist_id,
        s.url
 FROM (SELECT playlist_id, user_id, name, created
       FROM playlist
+      WHERE user_id = ?
       ORDER BY playlist_id
       LIMIT ? OFFSET ?) p
 

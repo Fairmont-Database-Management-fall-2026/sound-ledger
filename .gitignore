@@ -2,6 +2,7 @@
 .env
 *.env
 !.env.example
+jdbc/DatabaseConnection.java
 
 # Maven
 target/
@@ -14,6 +15,9 @@ target/
 
 # OS
 .DS_Store
+
+# Local notes
+notes.md
 
 global-bundle.pem
 fix-rds-internet-access.sh

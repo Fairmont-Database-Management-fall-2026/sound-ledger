@@ -5,13 +5,17 @@ import repo.StreamRepository;
 import repo.UserRepository;
 import gui.AdminPage;
 import gui.BrowsePage;
+import gui.CreateUserPage;
 import gui.DatabaseChooser;
 import gui.LoginPage;
 import gui.LogoutPage;
 import gui.Navigator;
 import gui.PlaylistsPage;
+import gui.Session;
+import gui.Sidebar;
 import gui.UserInfoPage;
 import javafx.application.Application;
+import javafx.application.HostServices;
 import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -50,10 +54,15 @@ public class Main extends Application {
 
         primaryStage.setTitle("Music Player Project");
 
-        Navigator navigator = new Navigator(primaryStage);
-        registerPages(navigator, songRepository, streamRepository, playlistRepository);
+        Session session = new Session();
+        Navigator navigator = new Navigator(primaryStage, session);
+        navigator.register(Navigator.LOGIN,
+                new Scene(LoginPage.create(userRepository, navigator, session), 350, 300));
+        navigator.register(Navigator.CREATE_USER,
+                new Scene(CreateUserPage.create(userRepository, navigator), 360, 620));
+        registerPages(navigator, session, songRepository, streamRepository, playlistRepository, userRepository, getHostServices());
 
-        primaryStage.setScene(new Scene(LoginPage.create(userRepository, navigator), 350, 300));
+        navigator.show(Navigator.LOGIN);
         primaryStage.show();
     }
 
@@ -61,28 +70,36 @@ public class Main extends Application {
      * Builds every page and registers it with the navigator.
      *
      * @param navigator the navigator that switches between pages
+     * @param session the login state shared by the pages
      * @param songRepository used by the browse page
      * @param streamRepository used by the admin page
      * @param playlistRepository used by the playlists page
+     * @param hostServices used by the browse and playlists pages to open song hyperlinks
      */
-    private static void registerPages(Navigator navigator, SongRepository songRepository,
-                                      StreamRepository streamRepository, PlaylistRepository playlistRepository) {
-        navigator.register(Navigator.BROWSE, pageScene(BrowsePage.create(songRepository, navigator)));
-        navigator.register(Navigator.USER_INFO, pageScene(UserInfoPage.create(navigator)));
-        navigator.register(Navigator.PLAYLISTS, pageScene(PlaylistsPage.create(playlistRepository, navigator)));
+    private static void registerPages(Navigator navigator, Session session, SongRepository songRepository,
+                                      StreamRepository streamRepository, PlaylistRepository playlistRepository,
+                                      UserRepository userRepository, HostServices hostServices) {
+        navigator.register(Navigator.BROWSE,
+                pageScene(BrowsePage.create(songRepository, streamRepository, session, hostServices), navigator, session));
+        navigator.register(Navigator.USER_INFO,
+                pageScene(UserInfoPage.create(navigator, streamRepository, userRepository, session), navigator, session));
+        navigator.register(Navigator.PLAYLISTS,
+                pageScene(PlaylistsPage.create(playlistRepository, streamRepository, navigator, session, hostServices), navigator, session));
         navigator.register(Navigator.ADMIN,
-                pageScene(AdminPage.createAdminPage(navigator.createDropDown(), streamRepository)));
-        navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator)));
+                pageScene(AdminPage.createAdminPage(streamRepository), navigator, session));
+        navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator, session), navigator, session));
     }
 
     /**
-     * Wraps a page in a scene at the standard page size.
+     * Wraps a page in a scene with the side menu at the standard page size.
      *
-     * @param root the page to show
-     * @return a scene that holds the page
+     * @param content the page to show
+     * @param navigator used by the side menu to switch pages
+     * @param session used by the side menu to show the Admin and Login or Logout options
+     * @return a scene that holds the page and its side menu
      */
-    private static Scene pageScene(Parent root) {
-        return new Scene(root, 650, 600);
+    private static Scene pageScene(Parent content, Navigator navigator, Session session) {
+        return new Scene(Sidebar.wrap(content, navigator, session), 830, 600);
     }
 
 }

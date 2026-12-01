@@ -1,5 +1,6 @@
 package gui;
 
+import javafx.application.HostServices;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -7,12 +8,15 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import obj.Playlist;
 import obj.Song;
 import repo.PlaylistRepository;
+import repo.StreamRepository;
+import gui.Session;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -24,10 +28,13 @@ public class PlaylistsPage {
      * Builds one table per playlist, listing its songs.
      *
      * @param playlistRepository loads the playlists and their songs
-     * @param navigator used to build the navigation dropdown
+     * @param navigator used to reload the page on each visit
+     * @param session supplies the logged-in user whose playlists are shown
+     * @param hostServices used to open a song's hyperlink in the browser
      * @return the playlists page
      */
-    public static VBox create(PlaylistRepository playlistRepository, Navigator navigator) {
+    public static VBox create(PlaylistRepository playlistRepository, StreamRepository streamRepository, Navigator navigator, Session session,
+                              HostServices hostServices) {
         /* Create the layout and title label for the playlists page */
         VBox playlistsPage = PageLayout.page("lightblue");
         Label playlistsLabel = PageLayout.heading("My Playlists", 16);
@@ -45,21 +52,33 @@ public class PlaylistsPage {
         Button nextButton = new Button("Next");
         HBox pager = new HBox(10, previousButton, countLabel, nextButton);
         pager.setAlignment(Pos.CENTER);
-        playlistsPage.getChildren().addAll(entries, pager);
+        /* Button to create a named playlist, with an error line for invalid names or failures */
+        Button newPlaylistButton = new Button("New Playlist");
+        Label createError = new Label();
+        createError.setStyle("-fx-text-fill: red;");
+        playlistsPage.getChildren().addAll(newPlaylistButton, createError, entries, pager);
 
-        Runnable showPage = () -> { /* Show the current page of playlists */
+        Runnable showPage = () -> { /* Show the current page of the logged-in user's playlists */
+            Integer userId = session.getUserId();
+            if (userId == null) {
+                entries.getChildren().setAll(new Label("Log in to see your playlists."));
+                countLabel.setText("");
+                previousButton.setDisable(true);
+                nextButton.setDisable(true);
+                return;
+            }
             try {
-                /* Get the total number of playlists and calculate the page count */
-                int total = playlistRepository.getPlaylistCount();
+                /* Get the playlist count for this user and calculate the page count */
+                int total = playlistRepository.getPlaylistCount(userId);
                 int pageCount = Math.max(1, (total + pageSize - 1) / pageSize);
                 page[0] = Math.min(page[0], pageCount - 1);
-                List<Playlist> playlists = playlistRepository.getPlaylistPage(page[0] * pageSize, pageSize);
+                List<Playlist> playlists = playlistRepository.getPlaylistPage(userId, page[0] * pageSize, pageSize);
                 
                 List<Node> rows = new ArrayList<>();
-                for (Playlist playlist : playlists) { // Still need to add check for if user ID equals the current user's ID
+                for (Playlist playlist : playlists) { // The query already returns only this user's playlists
                     rows.add(playlistHeading(playlist));
                     
-                    rows.add(songTable(playlist.getSongs()));
+                    rows.add(songTable(playlist.getSongs(), hostServices, streamRepository, session));
                 }
                 entries.getChildren().setAll(rows);
                 countLabel.setText("Page " + (page[0] + 1) + " of " + pageCount + " (" + total + " playlists)");
@@ -82,11 +101,44 @@ public class PlaylistsPage {
             page[0]++;
             showPage.run();
         });
+        /* Create a playlist with the name the user enters, then show the page where it is listed */
+        newPlaylistButton.setOnAction(event -> {
+            Integer userId = session.getUserId();
+            if (userId == null) {
+                createError.setText("Log in to create a playlist.");
+                return;
+            }
+            TextInputDialog dialog = new TextInputDialog();
+            dialog.setTitle("New Playlist");
+            dialog.setHeaderText(null);
+            dialog.setContentText("Playlist name:");
+            dialog.showAndWait().ifPresent(input -> {
+                String name = input.trim();
+                if (name.isEmpty()) {
+                    createError.setText("Playlist name can't be blank.");
+                    return;
+                }
+                if (name.length() > 45) {
+                    createError.setText("Playlist name must be 45 characters or fewer.");
+                    return;
+                }
+                try {
+                    playlistRepository.createPlaylist(userId, name);
+                    createError.setText("");
+                    page[0] = Integer.MAX_VALUE; // showPage clamps this to the last page
+                    showPage.run();
+                } catch (SQLException e) {
+                    createError.setText("Couldn't create playlist: " + e.getMessage());
+                }
+            });
+        });
         /* Show the initial page */
         showPage.run();
-
-        /* Add the navigation label and drop-down menu */
-        playlistsPage.getChildren().addAll(PageLayout.navigation(navigator));
+        /* Reload from the first page each time the page is opened, so it reflects the current login */
+        navigator.onShow(Navigator.PLAYLISTS, () -> {
+            page[0] = 0;
+            showPage.run();
+        });
 
         return playlistsPage;
     }
@@ -106,16 +158,17 @@ public class PlaylistsPage {
      * Builds a table listing the songs in a playlist.
      *
      * @param songs the songs to show
+     * @param hostServices used to open a song's hyperlink in the browser
      * @return the song table
      */
-    private static TableView<Song> songTable(List<Song> songs) {
+    private static TableView<Song> songTable(List<Song> songs, HostServices hostServices, StreamRepository streamRepository, Session session) {
         TableView<Song> songTable = new TableView<>();
         songTable.getColumns().addAll(List.of(
                 songColumn("Title", "title"),
                 songColumn("Artist", "artist"),
                 songColumn("Genre", "genre"),
                 songColumn("Release Date", "releaseDate"),
-                songColumn("HyperLink", "hyperLink")));
+                PageLayout.linkColumn("HyperLink", hostServices, streamRepository, session)));
         songTable.setItems(FXCollections.observableArrayList(songs));
         return songTable;
     }

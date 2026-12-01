@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -19,6 +20,7 @@ import java.util.List;
 public class SongRepository {
 
     private static final String SELECT_SONGS = SqlScripts.load("app_songs_browse.sql");
+    private static final String MEMBER_BROWSE_SONGS = SqlScripts.load("member_browse_songs.sql");
 
     private final DatabaseConnection database;
 
@@ -38,11 +40,11 @@ public class SongRepository {
      */
     private static List<Song> mockSongs() {
         List<Song> songs = new ArrayList<Song>();
-        songs.add(new Song("Mock Anthem", "The Placeholders", "Rock", "2024-01-15", "https://example.com/mock-anthem"));
-        songs.add(new Song("Offline Blues", "Landen & The Idiots", "Blues", "2023-06-02", "https://example.com/offline-blues"));
-        songs.add(new Song("No Connection", "Timeout", "Electronic", "2025-03-30", "https://example.com/no-connection"));
-        songs.add(new Song("Localhost Lullaby", "The Placeholders", "Folk", "2022-11-11", "https://example.com/localhost-lullaby"));
-        songs.add(new Song("3306 Reasons", "Security Group", "Pop", "2026-02-14", "https://example.com/3306-reasons"));
+        songs.add(new Song(0, "Mock Anthem", "The Placeholders", "Rock", "2024-01-15", "https://example.com/mock-anthem"));
+        songs.add(new Song(1, "Offline Blues", "Landen & The Idiots", "Blues", "2023-06-02", "https://example.com/offline-blues"));
+        songs.add(new Song(2, "No Connection", "Timeout", "Electronic", "2025-03-30", "https://example.com/no-connection"));
+        songs.add(new Song(3, "Localhost Lullaby", "The Placeholders", "Folk", "2022-11-11", "https://example.com/localhost-lullaby"));
+        songs.add(new Song(4, "3306 Reasons", "Security Group", "Pop", "2026-02-14", "https://example.com/3306-reasons"));
         return songs;
     }
 
@@ -77,6 +79,103 @@ public class SongRepository {
     }
 
     /**
+     * Searches the member catalog, optionally limited to award-winning songs or to songs a member has not streamed.
+     * <p>
+     * In offline mode the mock songs have no award or stream data, so {@code awardOnly} and
+     * {@code notStreamedBy} are ignored and only the text search runs.
+     *
+     * @param term the text to look for
+     * @param category the field to search: {@code All}, {@code Title}, {@code Artist}, {@code Genre}, or {@code Release Date}
+     * @param awardOnly true to keep only songs that have won an award
+     * @param notStreamedBy a member's user ID to keep only songs that member has not streamed, or {@code null} to skip
+     * @return matching songs
+     * @throws SQLException if the database query fails
+     */
+    public List<Song> searchMemberCatalog(String term, String category, boolean awardOnly, Integer notStreamedBy)
+            throws SQLException {
+        if (database.isOffline()) {
+            return searchMock(term, category);
+        }
+
+        /* Wrap the member script as a derived table, then apply the text search on its output columns.
+           "All" matches the term against every searchable column. song_id is selected because readSong needs it. */
+        String where;
+        int termCount;
+        if ("All".equals(category)) {
+            where = "(b.title LIKE ? OR b.album LIKE ? OR b.artist LIKE ? OR b.genre LIKE ? OR b.release LIKE ?)";
+            termCount = 5;
+        } else {
+            where = browseColumnFor(category) + " LIKE ?";
+            termCount = 1;
+        }
+        String sql = "SELECT b.song_id, b.title, b.artist, b.genre, b.release, b.url FROM ("
+                + stripTrailingSemicolon(MEMBER_BROWSE_SONGS) + ") b WHERE " + where;
+
+        List<Song> songs = new ArrayList<>();
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            int i = 1;
+            /* Artist, album, genre, release from, release to: each is two placeholders, all skipped */
+            for (int n = 0; n < 10; n++) {
+                statement.setNull(i++, Types.VARCHAR);
+            }
+            /* award_only: 0 means no filter */
+            statement.setInt(i++, awardOnly ? 1 : 0);
+            /* not_streamed_by: two placeholders, both NULL to skip or both the member's ID */
+            if (notStreamedBy == null) {
+                statement.setNull(i++, Types.INTEGER);
+                statement.setNull(i++, Types.INTEGER);
+            } else {
+                statement.setInt(i++, notStreamedBy);
+                statement.setInt(i++, notStreamedBy);
+            }
+            /* Free-text term: skipped inside the script, applied by the outer query instead */
+            for (int n = 0; n < 4; n++) {
+                statement.setNull(i++, Types.VARCHAR);
+            }
+            String pattern = "%" + term + "%";
+            for (int n = 0; n < termCount; n++) {
+                statement.setString(i++, pattern);
+            }
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    songs.add(readSong(resultSet));
+                }
+            }
+        }
+
+        return songs;
+    }
+
+    /**
+     * Removes surrounding whitespace and a trailing semicolon so the script can be used inside a subquery.
+     *
+     * @param sql the SQL script
+     * @return the script without a trailing semicolon
+     */
+    private static String stripTrailingSemicolon(String sql) {
+        String trimmed = sql.trim();
+        return trimmed.endsWith(";") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+    }
+
+    /**
+     * Returns the column of the wrapped member query that a search category refers to.
+     *
+     * @param category the search category
+     * @return the column expression used in the outer WHERE clause
+     */
+    private static String browseColumnFor(String category) {
+        if (category.equals("Artist"))
+            return "b.artist";
+        if (category.equals("Genre"))
+            return "b.genre";
+        if (category.equals("Release Date"))
+            return "b.release";
+        return "b.title";
+    }
+
+    /**
      * Searches the offline catalog with the same partial match used by the database query.
      *
      * @param term the text to look for
@@ -87,12 +186,32 @@ public class SongRepository {
         List<Song> matches = new ArrayList<Song>();
         String needle = term == null ? "" : term.toLowerCase();
         for (Song song : mockSongs()) {
-            String haystack = fieldOf(song, category);
-            if (haystack != null && haystack.toLowerCase().contains(needle)) {
+            if (matchesCategory(song, needle, category)) {
                 matches.add(song);
             }
         }
         return matches;
+    }
+
+    /**
+     * Checks one song against a search category. "All" checks every searchable field.
+     *
+     * @param song the song to check
+     * @param needle the lower-case text to look for
+     * @param category the search category
+     * @return true if the song matches
+     */
+    private static boolean matchesCategory(Song song, String needle, String category) {
+        if ("All".equals(category)) {
+            for (String field : List.of("Title", "Artist", "Genre", "Release Date")) {
+                if (matchesCategory(song, needle, field)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        String haystack = fieldOf(song, category);
+        return haystack != null && haystack.toLowerCase().contains(needle);
     }
 
     /**
@@ -164,6 +283,7 @@ public class SongRepository {
      */
     private static Song readSong(ResultSet resultSet) throws SQLException {
         return new Song(
+                resultSet.getInt("song_id"),
                 resultSet.getString("title"),
                 resultSet.getString("artist"),
                 resultSet.getString("genre"),

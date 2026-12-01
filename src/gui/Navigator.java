@@ -1,14 +1,15 @@
 package gui;
 
 import javafx.scene.Scene;
-import javafx.scene.control.ComboBox;
 import javafx.stage.Stage;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Switches the stage between registered page scenes. Provides a dropdown for navigation.
+ * Switches the stage between registered page scenes.
  */
 public class Navigator {
     /**
@@ -20,6 +21,17 @@ public class Navigator {
      * Navigation option for the logout page.
      */
     public static final String LOGOUT = "Logout";
+
+
+    /**
+     * Navigation option for the login page, shown when nobody is logged in.
+     */
+    public static final String LOGIN = "Login";
+
+    /**
+     * Navigation target for the create user page.
+     */
+    public static final String CREATE_USER = "Create user";
 
     /**
      * Navigation option for the user info page.
@@ -37,35 +49,48 @@ public class Navigator {
     public static final String ADMIN = "Admin";
 
     private final Stage stage;
+    private final Session session;
     private final Map<String, Scene> scenes = new HashMap<>();
+    private final Map<String, Runnable> onShowActions = new HashMap<>();
+    private final List<Runnable> afterAnyShowActions = new ArrayList<>();
 
-    public Navigator(Stage stage) {
+    public Navigator(Stage stage, Session session) {
         this.stage = stage;
+        this.session = session;
     }
 
     public void register(String page, Scene scene) {
         scenes.put(page, scene);
     }
 
+    /**
+     * Sets an action that runs each time the page is shown, for example to reload its data.
+     *
+     * @param page the page to watch
+     * @param action the action to run after the page is shown
+     */
+    public void onShow(String page, Runnable action) {
+        onShowActions.put(page, action);
+    }
+
     public void show(String page) {
+        if (ADMIN.equals(page) && !session.isAdmin()) {
+            return;
+        }
         stage.setScene(scenes.get(page));
+        afterAnyShowActions.forEach(Runnable::run);
+        Runnable action = onShowActions.get(page);
+        if (action != null) {
+            action.run();
+        }
     }
 
     /**
-     * Builds the dropdown that switches to the chosen page's scene.
+     * Sets an action that runs after every page switch, for example to refresh the side menu.
      *
-     * @return the navigation dropdown
+     * @param action the action to run
      */
-    public ComboBox<String> createDropDown() {
-        ComboBox<String> dropDownMenu = new ComboBox<>();
-        dropDownMenu.getItems().addAll(BROWSE, USER_INFO, PLAYLISTS, ADMIN, LOGOUT);
-        dropDownMenu.setPromptText("Select an option");
-        dropDownMenu.setOnAction(event -> {
-            String selectedOption = dropDownMenu.getValue();
-            if (selectedOption != null) {
-                show(selectedOption);
-            }
-        });
-        return dropDownMenu;
+    public void onAnyShow(Runnable action) {
+        afterAnyShowActions.add(action);
     }
 }
