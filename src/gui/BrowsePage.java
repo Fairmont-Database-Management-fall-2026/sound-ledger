@@ -5,9 +5,14 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.CustomMenuItem;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -16,6 +21,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import obj.Song;
+import obj.User;
+import repo.PlaylistRepository;
 import repo.SongRepository;
 import repo.StreamRepository;
 
@@ -68,9 +75,41 @@ public class BrowsePage {
         table.setItems(songsList);
         table.setMaxWidth(Double.MAX_VALUE);
         VBox.setVgrow(table, Priority.ALWAYS);
+        TableColumn<Song, Void> playlistColumn = new TableColumn<>("Action");
+        playlistColumn.setMinWidth(150);
+        playlistColumn.setCellFactory(col -> new TableCell<>() {
+            private final Button button = new Button("Lists");
+            {
+                button.setOnAction(event -> {
+                    Dialog<String> dialog = new Dialog<>();
+                    dialog.setTitle("Playlists");
+                    dialog.setHeaderText("Select playlists");
+                    dialog.initOwner(button.getScene().getWindow());
+                    dialog.getDialogPane().getButtonTypes().add(ButtonType.APPLY);
+                    MenuButton menu = new MenuButton("Playlists");
+                    for (String playlist : PlaylistRepository.getPlaylistsNames(User.id)) {
+                        CheckBox box = new CheckBox(playlist);
+                        CustomMenuItem item = new CustomMenuItem(box, false);
+                        menu.getItems().add(item);
+                        box.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+                            PlaylistRepository.changePlaylist(User.id, box.getText(), isSelected);
+                        });
+                    }
+                    dialog.getDialogPane().setContent(new VBox(10, menu));
+                    dialog.showAndWait();
+                });
+            }
+            
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) setGraphic(null);
+                else setGraphic(button);
+            }
+        });
         TableColumn<Song, String> hyperLinkColumn = PageLayout.linkColumn("Hyperlink", hostServices, streamRepository, session);
         hyperLinkColumn.setMinWidth(200);
         table.getColumns().addAll(List.of(
+                playlistColumn,
                 songColumn("Song Title", "title", 150),
                 songColumn("Artist", "artist", 150),
                 songColumn("Genre", "genre", 100),
