@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +30,7 @@ public class UserRepository {
     private static final String USERNAME_TAKEN_BY_OTHER_SQL = SqlScripts.load("app_user_username_taken_by_other.sql");
     private static final String UPDATE_PLAN_SQL = SqlScripts.load("app_member_plan_update.sql");
     private static final String SELECT_PLANS_SQL = SqlScripts.load("app_subscription_plans.sql");
-
+    private static final String CREATE_MEMBER_SQL = SqlScripts.load("app_member_create.sql");
 
     private final DatabaseConnection database;
 
@@ -92,18 +93,43 @@ public class UserRepository {
             if (usernameExists(connection, username)) {
                 return false;
             }
-            try (PreparedStatement statement = connection.prepareStatement(CREATE_USER_SQL)) {
-                statement.setString(1, name);
-                statement.setString(2, email);
-                statement.setString(3, address);
-                if (phone == null) {
-                    statement.setNull(4, Types.BIGINT);
-                } else {
-                    statement.setLong(4, phone);
+            // Insert the user and its member row together, so a failure leaves no half-made account.
+            boolean oldAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                int userId;
+                try (PreparedStatement statement =
+                             connection.prepareStatement(CREATE_USER_SQL, Statement.RETURN_GENERATED_KEYS)) {
+                    statement.setString(1, name);
+                    statement.setString(2, email);
+                    statement.setString(3, address);
+                    if (phone == null) {
+                        statement.setNull(4, Types.BIGINT);
+                    } else {
+                        statement.setLong(4, phone);
+                    }
+                    statement.setString(5, username);
+                    statement.setString(6, password);
+                    statement.executeUpdate();
+                    // The new account's user_id, needed for the member row
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("The new account did not get a user ID.");
+                        }
+                        userId = keys.getInt(1);
+                    }
                 }
-                statement.setString(5, username);
-                statement.setString(6, password);
-                statement.executeUpdate();
+                // Makes the account a member on the Single plan, so it can stream and own playlists
+                try (PreparedStatement statement = connection.prepareStatement(CREATE_MEMBER_SQL)) {
+                    statement.setInt(1, userId);
+                    statement.executeUpdate();
+                }
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(oldAutoCommit);
             }
             return true;
         }
