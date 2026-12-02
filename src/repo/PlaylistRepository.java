@@ -29,7 +29,6 @@ public class PlaylistRepository {
     private static final String DELETE_PLAYLIST = SqlScripts.load("app_playlist_delete.sql");
     private static final String INSERT_SONG = SqlScripts.load("app_user_insert_song_playlist.sql");
     private static final String REMOVE_SONG = SqlScripts.load("app_user_remove_song_playlist.sql");
-    // TODO (Kensington): delete playlists; no SQL scripts exist yet
 
     private static DatabaseConnection database;
 
@@ -85,7 +84,6 @@ public class PlaylistRepository {
         try (Connection connection = database.getConnection();
              PreparedStatement statement = connection.prepareStatement(DELETE_PLAYLIST)) {
             statement.setInt(1, playlistId);
-            statement.setInt(2, playlistId);
             statement.executeUpdate();
         } catch (SQLException e) {}
     }
