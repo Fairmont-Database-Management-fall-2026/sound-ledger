@@ -137,12 +137,18 @@ public class PlaylistRepository {
     /**
      * Updates the song in a playlist
      *
-     * @param userId the owner's user id
-     * @param name the playlist's name
+     * @param userId the owner's user ID
+     * @param playlistId the playlist's ID
+     * @param songId the song's ID
      * @param add specifies adding or removing the song
      */
-    public static void changePlaylist(int userId, String name, boolean add) {
-        System.out.println();
+    public static void changePlaylist(int userId, int playlistId, int songId, boolean add) {
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(add ? INSERT_SONG : REMOVE_SONG)) {
+            statement.setInt(1, playlistId);
+            statement.setInt(2, songId);
+            statement.executeUpdate();
+        } catch (SQLException e) {}
     }
 
     /**
