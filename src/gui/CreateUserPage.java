@@ -81,6 +81,13 @@ public class CreateUserPage {
             }
         });
 
+        if (admin) {
+            return AdminPage.section("Add Member",
+                    AdminPage.form(new String[] {"Full name", "Email", "Address", "Phone (optional)", "Username", "Password"},
+                            nameField, emailField, addressField, phoneField, usernameField, passwordField),
+                    createButton, messageLabel);
+        }
+
         Button backButton = new Button("Back to login");
         backButton.setOnAction(event -> navigator.show(Navigator.LOGIN));
 
@@ -104,17 +111,7 @@ public class CreateUserPage {
                 passwordField
         );
 
-        if (!admin) {
-            createUserPage.getChildren().addAll(
-                buttons,
-                messageLabel
-            );
-        } else {
-            createUserPage.getChildren().addAll(
-                createButton,
-                messageLabel
-            );
-        }
+        createUserPage.getChildren().addAll(buttons, messageLabel);
 
         return createUserPage;
     }

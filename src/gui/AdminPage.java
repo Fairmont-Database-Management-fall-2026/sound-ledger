@@ -81,7 +81,7 @@ public class AdminPage {
     }
 
     /* Creates a white card with a heading and its controls */
-    private static VBox section(String title, Node... controls) {
+    static VBox section(String title, Node... controls) {
         VBox card = new VBox(10);
         card.getChildren().add(PageLayout.heading(title, 12));
         card.getChildren().addAll(controls);
@@ -93,7 +93,7 @@ public class AdminPage {
     }
 
     /* Lays out one label per field, aligned in two columns */
-    private static GridPane form(String[] labels, Region... fields) {
+    static GridPane form(String[] labels, Region... fields) {
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(8);
