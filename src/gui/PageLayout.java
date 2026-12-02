@@ -81,7 +81,6 @@ final class PageLayout {
                 super.updateItem(url, empty);
                 if (empty || url == null) {
                     setText(null);
-                    setGraphic(null);
                 } else if (isWebUrl(url)) {
                     link.setText(url);
                     // Cells are reused for other rows, so the visited color must not carry over.
@@ -90,7 +89,6 @@ final class PageLayout {
                     setGraphic(link);
                 } else {
                     setText(url);
-                    setGraphic(null);
                 }
             }
         });
