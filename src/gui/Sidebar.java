@@ -43,18 +43,25 @@ public final class Sidebar {
 
         Button toggle = new Button("\u2630 Menu");
         toggle.setMaxWidth(Double.MAX_VALUE);
-        toggle.setOnAction(event -> {
-            boolean open = !menu.isVisible();
-            menu.setVisible(open);
-            menu.setManaged(open);
-        });
 
-        VBox sidebar = new VBox(10, toggle, menu);
-        sidebar.setPadding(new Insets(10));
-        sidebar.setStyle("-fx-background-color: #dddddd;");
+        VBox openPanel = new VBox(10, toggle, menu);
+        openPanel.setPadding(new Insets(10));
+        openPanel.setStyle("-fx-background-color: #dddddd;");
+
+        VBox collapsedRail = new VBox();
+        collapsedRail.setPadding(new Insets(10));
 
         BorderPane layout = new BorderPane(content);
-        layout.setLeft(sidebar);
+        layout.setLeft(openPanel);
+        toggle.setOnAction(event -> {
+            if (layout.getLeft() == openPanel) {
+                collapsedRail.getChildren().setAll(toggle);
+                layout.setLeft(collapsedRail);
+            } else {
+                openPanel.getChildren().setAll(toggle, menu);
+                layout.setLeft(openPanel);
+            }
+        });
         return layout;
     }
 

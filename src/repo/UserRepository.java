@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +24,7 @@ public class UserRepository {
     private static final String AUTHENTICATE_SQL = SqlScripts.load("app_user_authenticate.sql");
     private static final String USERNAME_EXISTS_SQL = SqlScripts.load("app_user_username_exists.sql");
     private static final String CREATE_USER_SQL = SqlScripts.load("app_user_create.sql");
+    private static final String CREATE_MEMBER_SQL = SqlScripts.load("app_member_create.sql");
     private static final String SELECT_PROFILE_SQL = SqlScripts.load("app_user_profile_select.sql");
     private static final String UPDATE_PROFILE_SQL = SqlScripts.load("app_user_profile_update.sql");
     private static final String UPDATE_PASSWORD_SQL = SqlScripts.load("app_user_password_update.sql");
@@ -93,18 +95,40 @@ public class UserRepository {
             if (usernameExists(connection, username)) {
                 return false;
             }
-            try (PreparedStatement statement = connection.prepareStatement(CREATE_USER_SQL)) {
-                statement.setString(1, name);
-                statement.setString(2, email);
-                statement.setString(3, address);
-                if (phone == null) {
-                    statement.setNull(4, Types.BIGINT);
-                } else {
-                    statement.setLong(4, phone);
+            boolean oldAutoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                int userId;
+                try (PreparedStatement statement = connection.prepareStatement(CREATE_USER_SQL, Statement.RETURN_GENERATED_KEYS)) {
+                    statement.setString(1, name);
+                    statement.setString(2, email);
+                    statement.setString(3, address);
+                    if (phone == null) {
+                        statement.setNull(4, Types.BIGINT);
+                    } else {
+                        statement.setLong(4, phone);
+                    }
+                    statement.setString(5, username);
+                    statement.setString(6, password);
+                    statement.executeUpdate();
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("No user ID was generated for " + username);
+                        }
+                        userId = keys.getInt(1);
+                    }
                 }
-                statement.setString(5, username);
-                statement.setString(6, password);
-                statement.executeUpdate();
+                // Every account is a member, so playlists and streams can reference it.
+                try (PreparedStatement statement = connection.prepareStatement(CREATE_MEMBER_SQL)) {
+                    statement.setInt(1, userId);
+                    statement.executeUpdate();
+                }
+                connection.commit();
+            } catch (SQLException e) {
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(oldAutoCommit);
             }
             return true;
         }
