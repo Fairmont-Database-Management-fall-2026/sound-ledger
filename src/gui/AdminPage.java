@@ -410,8 +410,6 @@ public class AdminPage {
             String songDurationText = songDurationField.getText().trim();
             String songAlbumIdText = songAlbumIdField.getText().trim();
             String songWriterId = songWriterIdField.getText().trim();
-            int songWriterIdValue = Integer.parseInt(songWriterId);
-            int songAlbumId = Integer.parseInt(songAlbumIdText);
             if (songNameText.isEmpty() || songArtistText.isEmpty() || songReleaseText.isEmpty() || songGenreText.isEmpty() || songURLText.isEmpty() || songAlbumIdText.isEmpty() || songWriterId.isEmpty()) {
                 messageLabelTwo.setText("Please enter all information.");
             } else {
@@ -424,12 +422,14 @@ public class AdminPage {
                         songReleaseText,
                         songURLText
                     );
-                    song.setAlbumId(songAlbumId);
+                    song.setAlbumId(Integer.parseInt(songAlbumIdText));
                     song.setDuration(songDurationText);
-                    songRepository.addSong(song, songWriterIdValue);
+                    songRepository.addSong(song, Integer.parseInt(songWriterId));
                     messageLabelTwo.setText("Song added successfully.");
+                } catch (NumberFormatException e) {
+                    messageLabelTwo.setText("Album ID and writer ID must be numbers.");
                 } catch (SQLException e) {
-                        messageLabelTwo.setText("Error adding song: " + e.getMessage());
+                    messageLabelTwo.setText("Error adding song: " + e.getMessage());
                 }
             }
         });

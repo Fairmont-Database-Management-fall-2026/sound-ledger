@@ -316,14 +316,34 @@ public class SongRepository {
     }
     
     /**
-     * Adds a new song to the database and stores its generated ID on the song.
+     * Adds a new song, links it to its artist and writer, and stores its generated ID on the song.
+     * The song, artist link, and writer link are inserted in one transaction.
      *
-     * @param song the song to insert, with {@code albumId} set
-     * @throws SQLException if the album ID is missing or the insert fails
+     * @param song the song to insert, with {@code albumId} and the artist name set
+     * @param writerId the writer to link to the song
+     * @throws SQLException if the album ID is missing, the artist name does not match a solo artist or group,
+     *         or any insert fails; nothing is saved in that case
      */
     public void addSong(Song song, int writerId) throws SQLException {
-        try (Connection con = database.getConnection();
-            PreparedStatement statement = con.prepareStatement(
+        try (Connection con = database.getConnection()) {
+            boolean oldAutoCommit = con.getAutoCommit();
+            con.setAutoCommit(false);
+            try {
+                insertSong(con, song);
+                linkArtist(con, song);
+                linkWriter(con, song.getSongId(), writerId);
+                con.commit();
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            } finally {
+                con.setAutoCommit(oldAutoCommit);
+            }
+        }
+    }
+
+    private static void insertSong(Connection con, Song song) throws SQLException {
+        try (PreparedStatement statement = con.prepareStatement(
                 SqlScripts.load("admin_song_insert.sql"), Statement.RETURN_GENERATED_KEYS)) {
             bindSong(statement, song);
             statement.executeUpdate();
@@ -331,20 +351,34 @@ public class SongRepository {
                 if (keys.next()) {
                     song.setSongId(keys.getInt(1));
                 }
-            } catch (SQLException e) {
-                throw new SQLException("Error retrieving generated keys: " + e.getMessage(), e);
             }
-        } catch (SQLException e) {
-            throw new SQLException("Error adding song: " + e.getMessage(), e);
         }
-        
-        try (Connection con = database.getConnection();
-            PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_song_writer_insert.sql"))) {
-            statement.setInt(1, song.getSongId());
+    }
+
+    private static void linkArtist(Connection con, Song song) throws SQLException {
+        int artistId;
+        try (PreparedStatement lookup = con.prepareStatement(SqlScripts.load("admin_song_artist_lookup.sql"))) {
+            lookup.setString(1, song.getArtist());
+            lookup.setString(2, song.getArtist());
+            try (ResultSet rows = lookup.executeQuery()) {
+                if (!rows.next()) {
+                    throw new SQLException("No solo artist or group named \"" + song.getArtist() + "\"");
+                }
+                artistId = rows.getInt(1);
+            }
+        }
+        try (PreparedStatement link = con.prepareStatement(SqlScripts.load("admin_song_artist_insert.sql"))) {
+            link.setInt(1, artistId);
+            link.setInt(2, song.getSongId());
+            link.executeUpdate();
+        }
+    }
+
+    private static void linkWriter(Connection con, int songId, int writerId) throws SQLException {
+        try (PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_song_writer_insert.sql"))) {
+            statement.setInt(1, songId);
             statement.setInt(2, writerId);
             statement.executeUpdate();
-        } catch (SQLException e) {
-            throw new SQLException("Error adding song writer: " + e.getMessage(), e);
         }
     }
     
