@@ -8,6 +8,7 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Button;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
@@ -15,6 +16,8 @@ import jdbc.SqlScripts;
 import obj.RankRow;
 import obj.Song;
 import repo.StreamRepository;
+import repo.SongRepository;
+import repo.UserRepository;
 
 import java.sql.Connection;
 import java.sql.Date;
@@ -26,31 +29,28 @@ import java.sql.Time;
 import java.util.List;
 import java.util.concurrent.Callable;
 
-
-
-
 public class AdminPage {
     /* Builds the tabs for the admin page */
-    private static List<Tab> buildTabs(StreamRepository streamRepository) {
+    private static List<Tab> buildTabs(StreamRepository streamRepository, SongRepository songRepository, UserRepository userRepository, Navigator navigator) {
         return List.of(
                 new Tab("Top Songs (Last Month)", topSongsTab(streamRepository)),
                 new Tab("Top Artists", topArtistsTab(streamRepository)),
                 new Tab("Members Who Streamed a Song", membersWhoStreamedSongTab(streamRepository)),
-                new Tab("Hourly Streams for a Song", hourlyStreamsTab(streamRepository))
-
-                // tabs for the other querys can go here
-                // TODO (Peach): add the admin add/remove members tab here
+                new Tab("Hourly Streams for a Song", hourlyStreamsTab(streamRepository)),
+                new Tab("Add/Remove Songs", addRemoveSongTab(songRepository)),
+                new Tab("Add/Remove Albums", addRemoveAlbumTab(songRepository)),
+                new Tab("Add/Remove Members", addRemoveMemberTab(userRepository, navigator))
 
         );
     }
     /* Creates the admin page layout with tabs */
-    public static VBox createAdminPage(StreamRepository streamRepository) {
+    public static VBox createAdminPage(StreamRepository streamRepository, SongRepository songRepository, UserRepository userRepository, Navigator navigator) {
         /* Create the admin page layout */
         VBox adminPage = PageLayout.page("lightpink");
         /* Create the admin panel heading */
         Label adminLabel = PageLayout.heading("Admin Panel", 16);
 
-        adminPage.getChildren().addAll(adminLabel, buildTabPane(streamRepository));
+        adminPage.getChildren().addAll(adminLabel, buildTabPane(streamRepository, songRepository, userRepository, navigator));
         return adminPage;
     }
 
@@ -58,12 +58,13 @@ public class AdminPage {
      * Builds the tab pane that holds the report tabs.
      *
      * @param streamRepository used by the report tabs to load their data
+     * @param songRepository used by the add/remove tabs to perform their respective actions
      * @return the tab pane
      */
-    private static TabPane buildTabPane(StreamRepository streamRepository) {
+    private static TabPane buildTabPane(StreamRepository streamRepository, SongRepository songRepository, UserRepository userRepository, Navigator navigator) {
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabs.getTabs().addAll(buildTabs(streamRepository));
+        tabs.getTabs().addAll(buildTabs(streamRepository, songRepository, userRepository, navigator));
         return tabs;
     }
     /* Creates the "Top Songs" tab for the admin page */
@@ -116,6 +117,65 @@ public class AdminPage {
                 col("Song Title", "title", 220),
                 col("Streams", "streams", 90));
     }
+    private static VBox addRemoveSongTab(SongRepository songRepository) {
+        VBox removeSongBox = removeSongBox(songRepository);
+        VBox addSongBox = addSongBox(songRepository);
+        
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(10));
+        box.getChildren().addAll(
+            removeSongBox,
+            addSongBox);
+        return box;
+    }
+
+    private static VBox addRemoveAlbumTab(SongRepository songRepository) {
+        Label description = new Label("Add or remove albums from the database");
+
+        VBox removeAlbumBox = removeAlbumBox(songRepository);
+        VBox addAlbumBox = addAlbumBox(songRepository);
+
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(10));
+        box.getChildren().addAll(
+            removeAlbumBox,
+            addAlbumBox);
+        return box;
+    }
+    private static VBox addRemoveMemberTab(UserRepository userRepository, Navigator navigator) {
+
+        Label removeMemberLabel = new Label("Remove a member from the database");
+        TextField userIdField = new TextField();
+        userIdField.setPromptText("User ID");
+
+        Button removeButton = new Button("Remove Member");
+
+        Label messageLabel = new Label();
+        removeButton.setOnAction(event -> {
+            try {
+                int userId = Integer.parseInt(userIdField.getText());
+                userRepository.adminRemoveUser(userId);
+                messageLabel.setText("Member removed successfully");
+            } catch (NumberFormatException e) {
+                messageLabel.setText("Invalid user ID");
+            } catch (SQLException e) {
+                messageLabel.setText("Failed to remove member: " + e.getMessage());
+            }
+        });
+
+        VBox addMemberBox = CreateUserPage.create(userRepository, navigator, true);
+
+        VBox box = new VBox(10);
+        box.setPadding(new Insets(10));
+        box.getChildren().addAll(
+            removeMemberLabel,
+            userIdField,
+            removeButton,
+            messageLabel,
+            addMemberBox);
+        return box;
+
+    }
 
     /* Creates a table column for the report tabs */
     public static <T> TableColumn<T, Object> col(String header, String property, double width) {
@@ -144,6 +204,26 @@ public class AdminPage {
             }
         }
     }
+
+    /**
+     * Binds the columns shared by the insert and update scripts, in placeholder order.
+     *
+     * @param statement the statement to bind
+     * @param song the song supplying the values
+     * @throws SQLException if binding fails
+     */
+    private static void bindSong(PreparedStatement statement, Song song) throws SQLException {
+        if (song.getAlbumId() == null) {
+            throw new SQLException("Album ID is required for a song");
+        }
+        statement.setString(1, song.getTitle());
+        statement.setDate(2, Date.valueOf(song.getReleaseDate()));
+        statement.setString(3, song.getGenre());
+        statement.setTime(4, Time.valueOf(song.getDuration()));
+        statement.setString(5, song.getHyperLink());
+        statement.setInt(6, song.getAlbumId());
+    }
+
 
     /**
      * Edits an existing album.
@@ -225,46 +305,7 @@ public class AdminPage {
         }
     }
 
-    /**
-     * Adds a new song to the database and stores its generated ID on the song.
-     *
-     * @param con an open connection; the caller controls commit and rollback
-     * @param song the song to insert, with {@code albumId} set
-     * @throws SQLException if the album ID is missing or the insert fails
-     */
-    public static void addSong(Connection con, Song song) throws SQLException {
-        // TODO (Peach): admin add/remove songs and albums; remove and album methods not written yet
-        try (PreparedStatement statement = con.prepareStatement(
-                SqlScripts.load("admin_song_insert.sql"), Statement.RETURN_GENERATED_KEYS)) {
-            bindSong(statement, song);
-            statement.executeUpdate();
-            try (ResultSet keys = statement.getGeneratedKeys()) {
-                if (keys.next()) {
-                    song.setSongId(keys.getInt(1));
-                }
-            }
-        }
-    }
-
-    /**
-     * Binds the columns shared by the insert and update scripts, in placeholder order.
-     *
-     * @param statement the statement to bind
-     * @param song the song supplying the values
-     * @throws SQLException if binding fails
-     */
-    private static void bindSong(PreparedStatement statement, Song song) throws SQLException {
-        if (song.getAlbumId() == null) {
-            throw new SQLException("Album ID is required for a song");
-        }
-        statement.setString(1, song.getTitle());
-        statement.setDate(2, Date.valueOf(song.getReleaseDate()));
-        statement.setString(3, song.getGenre());
-        statement.setTime(4, Time.valueOf(song.getDuration()));
-        statement.setString(5, song.getHyperLink());
-        statement.setInt(6, song.getAlbumId());
-    }
-
+    
     // builds a "table tab" is empty then gets passed the querys from StreamRepository
     @SafeVarargs
     public static VBox reportTab(String description,
@@ -291,6 +332,198 @@ public class AdminPage {
         } catch (Exception e) { /* Handle any exceptions that occur while fetching the data */
             table.setPlaceholder(new Label("Could not load: " + e.getMessage()));
         }
+    }
+
+    public static VBox removeSongBox(SongRepository songRepository) {
+        Label description = new Label("Add or remove songs from the database");
+
+        Label removeSongLabel = PageLayout.heading("Remove Song", 12);
+        TextField songIdRemoveField = new TextField();
+        songIdRemoveField.setPromptText("Enter the song ID to remove");
+
+        Button removeSongButton = new Button("Remove Song");
+
+        Label messageLabel = new Label();
+
+        removeSongButton.setOnAction(event -> {
+            String songIdText = songIdRemoveField.getText().trim();
+            if (songIdText.isEmpty()) {
+                messageLabel.setText("Please enter a song ID.");
+            } else {
+                try {
+                    int songId = Integer.parseInt(songIdText);
+                    String message = songRepository.removeSong(songId);
+                    messageLabel.setText(message);
+                } catch (NumberFormatException e) {
+                    messageLabel.setText("Invalid song ID.");
+                } catch (SQLException e) {
+                    messageLabel.setText("Error removing song: " + e.getMessage());
+                }
+            }
+        });
+        VBox box = new VBox(10, 
+            description, 
+            removeSongLabel, 
+            songIdRemoveField, 
+            removeSongButton, 
+            messageLabel);
+        box.setPadding(new Insets(10));
+        return box;
+    }
+
+    public static VBox addSongBox(SongRepository songRepository) {
+        Label addSongLabel = PageLayout.heading("Add Song", 12);
+        TextField songNameAddField = new TextField();
+        songNameAddField.setPromptText("Enter the song name to add");
+
+        TextField songArtistField = new TextField();
+        songArtistField.setPromptText("Enter the song artist");
+
+        TextField songReleaseField = new TextField();
+        songReleaseField.setPromptText("Enter the song release date (YYYY-MM-DD)");
+
+        TextField songGenreField = new TextField();
+        songGenreField.setPromptText("Enter the song genre");
+
+        TextField songURLField = new TextField();
+        songURLField.setPromptText("Enter the song URL");
+
+        TextField songDurationField = new TextField();
+        songDurationField.setPromptText("Enter the song duration (HH:MM:SS)");
+
+        TextField songAlbumIdField = new TextField();
+        songAlbumIdField.setPromptText("Enter the song's corresponding Album ID");
+
+        TextField songWriterIdField = new TextField();
+        songWriterIdField.setPromptText("Enter the song writer ID");
+
+        Button addSongButton = new Button("Add Song");
+
+        Label messageLabelTwo = new Label();
+
+        addSongButton.setOnAction(event -> {
+            String songNameText = songNameAddField.getText().trim();
+            String songArtistText = songArtistField.getText().trim();
+            String songReleaseText = songReleaseField.getText().trim();
+            String songGenreText = songGenreField.getText().trim();
+            String songURLText = songURLField.getText().trim();
+            String songDurationText = songDurationField.getText().trim();
+            String songAlbumIdText = songAlbumIdField.getText().trim();
+            String songWriterId = songWriterIdField.getText().trim();
+            int songWriterIdValue = Integer.parseInt(songWriterId);
+            int songAlbumId = Integer.parseInt(songAlbumIdText);
+            if (songNameText.isEmpty() || songArtistText.isEmpty() || songReleaseText.isEmpty() || songGenreText.isEmpty() || songURLText.isEmpty() || songAlbumIdText.isEmpty() || songWriterId.isEmpty()) {
+                messageLabelTwo.setText("Please enter all information.");
+            } else {
+                try {
+                    Song song = new Song(
+                        0,
+                        songNameText,
+                        songArtistText,
+                        songGenreText,
+                        songReleaseText,
+                        songURLText
+                    );
+                    song.setAlbumId(songAlbumId);
+                    song.setDuration(songDurationText);
+                    songRepository.addSong(song, songWriterIdValue);
+                    messageLabelTwo.setText("Song added successfully.");
+                } catch (SQLException e) {
+                        messageLabelTwo.setText("Error adding song: " + e.getMessage());
+                }
+            }
+        });
+
+        VBox box = new VBox(10, 
+            addSongLabel, 
+            songNameAddField, 
+            songArtistField,
+            songReleaseField, 
+            songGenreField, 
+            songURLField, 
+            songDurationField, 
+            songAlbumIdField, 
+            songWriterIdField,
+            addSongButton,
+            messageLabelTwo);
+        box.setPadding(new Insets(10));
+        return box;
+    }
+
+    public static VBox removeAlbumBox(SongRepository songRepository) {
+        Label removeAlbumLabel = new Label("Remove Album");
+        TextField albumIdField = new TextField();
+        albumIdField.setPromptText("Album ID");
+
+        Button removeAlbumButton = new Button("Remove Album");
+        Label messageLabel = new Label();
+
+        removeAlbumButton.setOnAction(event -> {
+            String albumIdText = albumIdField.getText().trim();
+            if (albumIdText.isEmpty()) {
+                messageLabel.setText("Please enter the album ID.");
+            } else {
+                try {
+                    int albumId = Integer.parseInt(albumIdText);
+                    String result = songRepository.removeAlbum(albumId);
+                    messageLabel.setText(result);
+                } catch (NumberFormatException e) {
+                    messageLabel.setText("Invalid album ID.");
+                } catch (SQLException e) {
+                    messageLabel.setText("Error removing album: " + e.getMessage());
+                }
+            }
+        });
+
+        VBox box = new VBox(10, removeAlbumLabel, albumIdField, removeAlbumButton, messageLabel);
+        box.setPadding(new Insets(10));
+        return box;
+    }
+
+    public static VBox addAlbumBox(SongRepository songRepository) {
+        Label addAlbumLabel = new Label("Add Album");
+        TextField titleField = new TextField();
+        titleField.setPromptText("Title");
+        TextField releaseField = new TextField();
+        releaseField.setPromptText("Release Date (YYYY-MM-DD)");
+        TextField genreField = new TextField();
+        genreField.setPromptText("Genre");
+        TextField labelField = new TextField();
+        labelField.setPromptText("Label");
+
+        Button addAlbumButton = new Button("Add Album");
+        Label messageLabel = new Label();
+
+        addAlbumButton.setOnAction(event -> {
+            String titleText = titleField.getText().trim();
+            String releaseText = releaseField.getText().trim();
+            String genreText = genreField.getText().trim();
+            String labelText = labelField.getText().trim();
+
+            if (titleText.isEmpty() || releaseText.isEmpty() || genreText.isEmpty() || labelText.isEmpty()) {
+                messageLabel.setText("Please fill in all fields.");
+            } else {
+                try {
+                    songRepository.addAlbum(titleText, releaseText, genreText, labelText);
+                    messageLabel.setText("Album added successfully.");
+                } catch (NumberFormatException e) {
+                    messageLabel.setText("Invalid album ID.");
+                } catch (SQLException e) {
+                    messageLabel.setText("Error adding album: " + e.getMessage());
+                }
+            }
+        });
+
+        VBox box = new VBox(10, 
+            addAlbumLabel,
+             titleField, 
+             releaseField, 
+             genreField, 
+             labelField, 
+             addAlbumButton, 
+             messageLabel);
+        box.setPadding(new Insets(10));
+        return box;
     }
 }
 

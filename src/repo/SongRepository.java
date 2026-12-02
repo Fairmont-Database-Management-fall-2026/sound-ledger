@@ -7,9 +7,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Time;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
+import java.sql.Statement;
+import java.sql.Date;
+
+import gui.AdminPage;
 
 /**
  * Queries for the Browse Collection page.
@@ -291,6 +296,122 @@ public class SongRepository {
                 resultSet.getString("url")
         );
     }
+
+
+    /**
+     *  
+     * @param songId the id of the song
+     * @return the message regarding the song's successful/failed removal
+     * @throws SQLException
+     */
+    public String removeSong(int songId) throws SQLException {
+        try (Connection con = database.getConnection(); 
+            PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_song_delete.sql"))) {
+            statement.setInt(1, songId);
+            requireUpdated(statement.executeUpdate(), "song", songId);
+            return "Song removed successfully.";
+        } catch (SQLException e) {
+            return "Error removing song: " + e.getMessage();
+        }
+    }
+    
+    /**
+     * Adds a new song to the database and stores its generated ID on the song.
+     *
+     * @param song the song to insert, with {@code albumId} set
+     * @throws SQLException if the album ID is missing or the insert fails
+     */
+    public void addSong(Song song, int writerId) throws SQLException {
+        try (Connection con = database.getConnection();
+            PreparedStatement statement = con.prepareStatement(
+                SqlScripts.load("admin_song_insert.sql"), Statement.RETURN_GENERATED_KEYS)) {
+            bindSong(statement, song);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys.next()) {
+                    song.setSongId(keys.getInt(1));
+                }
+            } catch (SQLException e) {
+                throw new SQLException("Error retrieving generated keys: " + e.getMessage(), e);
+            }
+        } catch (SQLException e) {
+            throw new SQLException("Error adding song: " + e.getMessage(), e);
+        }
+        
+        try (Connection con = database.getConnection();
+            PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_song_writer_insert.sql"))) {
+            statement.setInt(1, song.getSongId());
+            statement.setInt(2, writerId);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new SQLException("Error adding song writer: " + e.getMessage(), e);
+        }
+    }
+    
+    /**
+     * Binds the columns shared by the insert and update scripts, in placeholder order.
+     *
+     * @param statement the statement to bind
+     * @param song the song supplying the values
+     * @throws SQLException if binding fails
+     */
+    private static void bindSong(PreparedStatement statement, Song song) throws SQLException {
+
+        Date date;
+
+        try {
+            date = Date.valueOf(song.getReleaseDate());
+        } catch (IllegalArgumentException e) {
+            throw new SQLException("Invalid release date: " + e.getMessage(), e);
+        }
+        if (song.getAlbumId() == null) {
+            throw new SQLException("Album ID is required for a song");
+        }
+        statement.setString(1, song.getTitle());
+        statement.setDate(2, date);
+        statement.setString(3, song.getGenre());
+        statement.setTime(4, Time.valueOf(song.getDuration()));
+        statement.setString(5, song.getHyperLink());
+        statement.setInt(6, song.getAlbumId());
+    }
+
+    /* Throws if an update matched no row */
+    private static void requireUpdated(int rowsUpdated, String what, int id) throws SQLException {
+        if (rowsUpdated == 0) {
+            throw new SQLException("No " + what + " found with ID " + id);
+        }
+    }
+    public void addAlbum(String title, String release, String genre, String label) throws SQLException {
+        try (Connection con = database.getConnection();
+             PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_album_insert.sql"), Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, title);
+            statement.setDate(2, Date.valueOf(release));
+            statement.setString(3, genre);
+            statement.setString(4, label);
+            statement.executeUpdate();
+
+            try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+                if (generatedKeys.next()) {
+                    int generatedId = generatedKeys.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            throw new SQLException("Error adding album: " + e.getMessage(), e);
+        }
+    }
+
+    public String removeAlbum(int albumId) throws SQLException {
+        try (Connection con = database.getConnection();
+             PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_album_delete.sql"))) {
+            statement.setInt(1, albumId);
+            requireUpdated(statement.executeUpdate(), "album", albumId);
+            return "Album removed successfully.";
+        } catch (SQLException e) {
+            return "Error removing album: " + e.getMessage();
+        }
+    }
+
+
 }
 
 

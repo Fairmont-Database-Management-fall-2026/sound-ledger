@@ -29,6 +29,7 @@ public class UserRepository {
     private static final String USERNAME_TAKEN_BY_OTHER_SQL = SqlScripts.load("app_user_username_taken_by_other.sql");
     private static final String UPDATE_PLAN_SQL = SqlScripts.load("app_member_plan_update.sql");
     private static final String SELECT_PLANS_SQL = SqlScripts.load("app_subscription_plans.sql");
+    private static final String ADMIN_REMOVE_USER_SQL = SqlScripts.load("admin_user_remove.sql");
 
 
     private final DatabaseConnection database;
@@ -239,6 +240,17 @@ public class UserRepository {
     private void requireOnline() throws SQLException {
         if (database.isOffline()) {
             throw new SQLException("Profile changes need a database connection (offline mode).");
+        }
+    }
+
+    public void adminRemoveUser(int userId) throws SQLException {
+        requireOnline();
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(ADMIN_REMOVE_USER_SQL)) {
+            statement.setInt(1, userId);
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("No user with ID " + userId);
+            }
         }
     }
 

@@ -16,9 +16,10 @@ public class CreateUserPage {
      *
      * @param userRepository used to save the new account
      * @param navigator used to return to the login page
+     * @param admin indicates if an admin is creating the account, negating the navigation back to login
      * @return the create user page
      */
-    public static VBox create(UserRepository userRepository, Navigator navigator) {
+    public static VBox create(UserRepository userRepository, Navigator navigator, boolean admin) {
         Label title = PageLayout.heading("Create an account", 18);
 
         Label nameLabel = PageLayout.heading("Full name", 12);
@@ -70,7 +71,8 @@ public class CreateUserPage {
             /* Save the account, then return to login. Stay here if the username is taken. */
             try {
                 if (userRepository.createUser(name, email, address, phone, username, password)) {
-                    navigator.show(Navigator.LOGIN);
+                    if (!admin)
+                        navigator.show(Navigator.LOGIN);
                 } else {
                     messageLabel.setText("That username is already taken.");
                 }
@@ -99,10 +101,20 @@ public class CreateUserPage {
                 usernameLabel,
                 usernameField,
                 passwordLabel,
-                passwordField,
+                passwordField
+        );
+
+        if (!admin) {
+            createUserPage.getChildren().addAll(
                 buttons,
                 messageLabel
-        );
+            );
+        } else {
+            createUserPage.getChildren().addAll(
+                createButton,
+                messageLabel
+            );
+        }
 
         return createUserPage;
     }
