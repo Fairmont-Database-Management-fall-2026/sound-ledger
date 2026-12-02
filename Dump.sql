@@ -1,8 +1,8 @@
-CREATE DATABASE  IF NOT EXISTS `hossain` /*!40100 DEFAULT CHARACTER SET utf8mb3 */ /*!80016 DEFAULT ENCRYPTION='N' */;
-USE `hossain`;
+CREATE DATABASE  IF NOT EXISTS `comp4410_music_db` /*!40100 DEFAULT CHARACTER SET utf8mb3 */ /*!80016 DEFAULT ENCRYPTION='N' */;
+USE `comp4410_music_db`;
 -- MySQL dump 10.13  Distrib 8.0.46, for Win64 (x86_64)
 --
--- Host: localhost    Database: hossain
+-- Host: localhost    Database: comp4410_music_db
 -- ------------------------------------------------------
 -- Server version	8.0.46
 
@@ -17,6 +17,12 @@ USE `hossain`;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
 
+-- 
+-- Database user account
+-- 
+CREATE USER IF NOT EXISTS 'app'@'localhost' IDENTIFIED BY 'app';
+GRANT SELECT, INSERT, UPDATE, DELETE ON comp4410_music_db.* TO 'app'@'localhost';
+
 --
 -- Table structure for table `administrator`
 --
@@ -27,7 +33,7 @@ DROP TABLE IF EXISTS `administrator`;
 CREATE TABLE `administrator` (
   `user_id` int unsigned NOT NULL,
   PRIMARY KEY (`user_id`),
-  CONSTRAINT `Admin_User` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+  CONSTRAINT `Admin_User` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -105,8 +111,8 @@ CREATE TABLE `artist_has_song` (
   `song_id` int unsigned NOT NULL,
   PRIMARY KEY (`artist_id`,`song_id`),
   KEY `Has_Song_idx` (`song_id`),
-  CONSTRAINT `Artist` FOREIGN KEY (`artist_id`) REFERENCES `artist` (`artist_id`),
-  CONSTRAINT `Has_Song` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`)
+  CONSTRAINT `Artist` FOREIGN KEY (`artist_id`) REFERENCES `artist` (`artist_id`) ON DELETE CASCADE,
+  CONSTRAINT `Has_Song` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -134,7 +140,7 @@ CREATE TABLE `award` (
   `year` smallint unsigned NOT NULL,
   PRIMARY KEY (`award_id`),
   KEY `Song_ID_idx` (`song_id`),
-  CONSTRAINT `Awarded_Song` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`)
+  CONSTRAINT `Awarded_Song` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=61 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -160,7 +166,7 @@ CREATE TABLE `group` (
   `name` varchar(45) NOT NULL,
   PRIMARY KEY (`artist_id`),
   UNIQUE KEY `name_UNIQUE` (`name`),
-  CONSTRAINT `Group_Artist` FOREIGN KEY (`artist_id`) REFERENCES `artist` (`artist_id`)
+  CONSTRAINT `Group_Artist` FOREIGN KEY (`artist_id`) REFERENCES `artist` (`artist_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -186,8 +192,8 @@ CREATE TABLE `group_has_artist` (
   `artist` varchar(45) NOT NULL,
   PRIMARY KEY (`group`,`artist`),
   KEY `Artist_idx` (`artist`),
-  CONSTRAINT `Group` FOREIGN KEY (`group`) REFERENCES `group` (`name`),
-  CONSTRAINT `Has_Artist` FOREIGN KEY (`artist`) REFERENCES `solo_artist` (`name`)
+  CONSTRAINT `Group` FOREIGN KEY (`group`) REFERENCES `group` (`name`) ON DELETE CASCADE,
+  CONSTRAINT `Has_Artist` FOREIGN KEY (`artist`) REFERENCES `solo_artist` (`name`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -213,8 +219,8 @@ CREATE TABLE `member` (
   `plan` varchar(45) NOT NULL,
   PRIMARY KEY (`user_id`),
   KEY `Member_User_idx` (`plan`),
-  CONSTRAINT `Subscription` FOREIGN KEY (`plan`) REFERENCES `subscription` (`name`),
-  CONSTRAINT `User` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`)
+  CONSTRAINT `Subscription` FOREIGN KEY (`plan`) REFERENCES `subscription` (`name`) ON DELETE CASCADE,
+  CONSTRAINT `User` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -242,7 +248,7 @@ CREATE TABLE `playlist` (
   `created` datetime NOT NULL,
   PRIMARY KEY (`playlist_id`),
   KEY `Playlist_User_ID` (`user_id`),
-  CONSTRAINT `Playlist_User_ID` FOREIGN KEY (`user_id`) REFERENCES `member` (`user_id`)
+  CONSTRAINT `Playlist_User_ID` FOREIGN KEY (`user_id`) REFERENCES `member` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=41 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -268,8 +274,8 @@ CREATE TABLE `playlist_contains` (
   `song_id` int unsigned NOT NULL,
   PRIMARY KEY (`playlist_id`,`song_id`),
   KEY `Song_ID_idx` (`song_id`),
-  CONSTRAINT `Playlist_ID` FOREIGN KEY (`playlist_id`) REFERENCES `playlist` (`playlist_id`),
-  CONSTRAINT `Song_ID` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`)
+  CONSTRAINT `Playlist_ID` FOREIGN KEY (`playlist_id`) REFERENCES `playlist` (`playlist_id`) ON DELETE CASCADE,
+  CONSTRAINT `Song_ID` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -295,7 +301,7 @@ CREATE TABLE `solo_artist` (
   `name` varchar(45) NOT NULL,
   PRIMARY KEY (`artist_id`),
   UNIQUE KEY `name_UNIQUE` (`name`),
-  CONSTRAINT `Solo_Artist` FOREIGN KEY (`artist_id`) REFERENCES `artist` (`artist_id`)
+  CONSTRAINT `Solo_Artist` FOREIGN KEY (`artist_id`) REFERENCES `artist` (`artist_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -327,7 +333,7 @@ CREATE TABLE `song` (
   `album_id` int unsigned NOT NULL,
   PRIMARY KEY (`song_id`),
   KEY `Album_ID_idx` (`album_id`),
-  CONSTRAINT `Album_ID` FOREIGN KEY (`album_id`) REFERENCES `album` (`album_id`)
+  CONSTRAINT `Album_ID` FOREIGN KEY (`album_id`) REFERENCES `album` (`album_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=151 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -353,8 +359,8 @@ CREATE TABLE `song_written_by` (
   `writer_id` int unsigned NOT NULL,
   PRIMARY KEY (`song_id`,`writer_id`),
   KEY `Written_By_ID_idx` (`writer_id`),
-  CONSTRAINT `Song_Written_ID` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`),
-  CONSTRAINT `Written_By_ID` FOREIGN KEY (`writer_id`) REFERENCES `writer` (`writer_id`)
+  CONSTRAINT `Song_Written_ID` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`) ON DELETE CASCADE,
+  CONSTRAINT `Written_By_ID` FOREIGN KEY (`writer_id`) REFERENCES `writer` (`writer_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -383,8 +389,8 @@ CREATE TABLE `stream` (
   PRIMARY KEY (`stream_id`),
   KEY `Stream_User_idx` (`user_id`),
   KEY `Stream_Song_idx` (`song_id`),
-  CONSTRAINT `Stream_Song` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`),
-  CONSTRAINT `Stream_User` FOREIGN KEY (`user_id`) REFERENCES `member` (`user_id`)
+  CONSTRAINT `Stream_Song` FOREIGN KEY (`song_id`) REFERENCES `song` (`song_id`) ON DELETE CASCADE,
+  CONSTRAINT `Stream_User` FOREIGN KEY (`user_id`) REFERENCES `member` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=307 DEFAULT CHARSET=utf8mb3;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
