@@ -98,7 +98,7 @@ public class BrowsePage {
                                 if (playlist.getSongs().get(i).getSongId() == ((Song)getTableRow().getItem()).getSongId())
                                     box.setSelected(true);
                             box.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
-                                PlaylistRepository.changePlaylist(User.id, box.getText(), isSelected);
+                                PlaylistRepository.changePlaylist(User.id, playlist.getId(), ((Song)getTableRow().getItem()).getSongId(), isSelected);
                             });
                         }
                     } catch (SQLException e) {}
