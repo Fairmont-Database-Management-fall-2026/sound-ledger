@@ -4,6 +4,7 @@ import javafx.application.HostServices;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
@@ -20,6 +21,7 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import java.sql.SQLException;
 import obj.Playlist;
 import obj.Song;
@@ -84,11 +86,8 @@ public class BrowsePage {
             private final Button button = new Button("Lists");
             {
                 button.setOnAction(event -> {
-                    Dialog<String> dialog = new Dialog<>();
-                    dialog.setTitle("Playlists");
-                    dialog.setHeaderText("Select playlists");
-                    dialog.initOwner(button.getScene().getWindow());
-                    dialog.getDialogPane().getButtonTypes().add(ButtonType.APPLY);
+                    Stage stage = new Stage();
+                    stage.setTitle("Playlists");
                     MenuButton menu = new MenuButton("Playlists");
                     try {
                         for (Playlist playlist : PlaylistRepository.getPlaylistPage(User.id, 0, Integer.MAX_VALUE)) {
@@ -103,8 +102,8 @@ public class BrowsePage {
                             });
                         }
                     } catch (SQLException e) {}
-                    dialog.getDialogPane().setContent(new VBox(10, menu));
-                    dialog.showAndWait();
+                    stage.setScene(new Scene(new VBox(20, menu), 10, 30));
+                    stage.showAndWait();
                 });
             }
             
