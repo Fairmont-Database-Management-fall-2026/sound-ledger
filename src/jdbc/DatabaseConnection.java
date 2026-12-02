@@ -106,7 +106,7 @@ public class DatabaseConnection {
         String name = require(prefix + "DB_NAME");
 
         return "jdbc:mysql://" + host + ":" + port + "/" + name
-                + "?useLegacyDatetimeCode=false&serverTimezone=America/New_York&connectTimeout=5000";
+                + "?allowMultiQueries=true&useLegacyDatetimeCode=false&serverTimezone=America/New_York&connectTimeout=5000";
     }
 
     /**
