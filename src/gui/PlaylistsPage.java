@@ -4,6 +4,7 @@ import javafx.application.HostServices;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
@@ -12,6 +13,7 @@ import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import obj.Playlist;
 import obj.Song;
 import repo.PlaylistRepository;
@@ -54,9 +56,10 @@ public class PlaylistsPage {
         pager.setAlignment(Pos.CENTER);
         /* Button to create a named playlist, with an error line for invalid names or failures */
         Button newPlaylistButton = new Button("New Playlist");
+        Button deletePlaylistButton = new Button("Delete Playlist");
         Label createError = new Label();
         createError.setStyle("-fx-text-fill: red;");
-        playlistsPage.getChildren().addAll(newPlaylistButton, createError, entries, pager);
+        playlistsPage.getChildren().addAll(newPlaylistButton, deletePlaylistButton, createError, entries, pager);
 
         Runnable showPage = () -> { /* Show the current page of the logged-in user's playlists */
             Integer userId = session.getUserId();
@@ -131,6 +134,27 @@ public class PlaylistsPage {
                     createError.setText("Couldn't create playlist: " + e.getMessage());
                 }
             });
+        });
+        deletePlaylistButton.setOnAction(event -> {
+           Stage stage = new Stage();
+           stage.setTitle("Delete Playlist");
+           VBox vbox = new VBox(20);
+           ToggleGroup group = new ToggleGroup();
+           List<Integer> playlist_ids = new ArrayList<>();
+           try {
+               for (Playlist playlist : PlaylistRepository.getPlaylistPage(session.getUserId(), 0, Integer.MAX_VALUE)) {
+                   RadioButton radio = new RadioButton(playlist.getName());
+                   radio.setToggleGroup(group);
+                   vbox.getChildren().add(radio);
+                   playlist_ids.add(playlist.getId());
+               }
+           } catch (SQLException e) {}
+           stage.setOnCloseRequest(e -> {
+               if (group.getToggles().indexOf(group.getSelectedToggle()) > -1)
+                   PlaylistRepository.deletePlaylist(playlist_ids.get(group.getToggles().indexOf(group.getSelectedToggle())));
+           });
+           stage.setScene(new Scene(vbox, 20, 150));
+           stage.showAndWait();
         });
         /* Show the initial page */
         showPage.run();
