@@ -434,6 +434,10 @@ public class SongRepository {
         }
     }
 
+    public Connection openConnection() throws SQLException {
+        return database.getConnection();
+    }
+
     public String removeAlbum(int albumId) throws SQLException {
         try (Connection con = database.getConnection();
              PreparedStatement statement = con.prepareStatement(SqlScripts.load("admin_album_delete.sql"))) {

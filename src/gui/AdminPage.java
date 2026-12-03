@@ -43,7 +43,9 @@ public class AdminPage {
                 new Tab("Hourly Streams for a Song", hourlyStreamsTab(streamRepository)),
                 new Tab("Add/Remove Songs", addRemoveSongTab(songRepository)),
                 new Tab("Add/Remove Albums", addRemoveAlbumTab(songRepository)),
-                new Tab("Add/Remove Members", addRemoveMemberTab(userRepository, navigator))
+                new Tab("Add/Remove Members", addRemoveMemberTab(userRepository, navigator)),
+                new Tab("Edit Songs/Albums/Artists", editTab(songRepository))
+
 
         );
     }
@@ -203,6 +205,122 @@ public class AdminPage {
         return column;
     }
 
+    private static ScrollPane editTab(SongRepository songRepository) {
+        return tabContent(
+                new Label("Modify song, album, and artist information. Fill in every field except where marked optional."),
+                editSongBox(songRepository),
+                editAlbumBox(songRepository),
+                editArtistBox(songRepository));
+    }
+
+
+    private static VBox editSongBox(SongRepository songRepository) {
+        TextField idField = new TextField();
+        TextField titleField = new TextField();
+        TextField releaseField = new TextField();
+        releaseField.setPromptText("YYYY-MM-DD");
+        TextField genreField = new TextField();
+        TextField durationField = new TextField();
+        durationField.setPromptText("HH:MM:SS");
+        TextField urlField = new TextField();
+        TextField albumIdField = new TextField();
+        Button saveButton = new Button("Save Song");
+        Label messageLabel = new Label();
+
+        saveButton.setOnAction(event -> {
+            try (Connection con = songRepository.openConnection()) {
+                Song song = new Song(Integer.parseInt(idField.getText().trim()), titleField.getText().trim(), null,
+                        genreField.getText().trim(), releaseField.getText().trim(), urlField.getText().trim());
+                song.setAlbumId(Integer.parseInt(albumIdField.getText().trim()));
+                song.setDuration(durationField.getText().trim());
+                editSong(con, song);
+                messageLabel.setText("Song " + song.getSongId() + " updated.");
+            } catch (IllegalArgumentException e) { // also covers NumberFormatException
+                messageLabel.setText("Check the IDs (numbers), date (YYYY-MM-DD) and duration (HH:MM:SS).");
+            } catch (SQLException e) {
+                messageLabel.setText("Not updated: " + e.getMessage());
+            }
+        });
+
+        GridPane fields = form(
+                new String[] {"Song ID", "Title", "Release date", "Genre", "Duration", "URL", "Album ID"},
+                idField, titleField, releaseField, genreField, durationField, urlField, albumIdField);
+        return section("Edit Song", fields, saveButton, messageLabel);
+    }
+
+    private static VBox editAlbumBox(SongRepository songRepository) {
+        TextField idField = new TextField();
+        TextField titleField = new TextField();
+        TextField releaseField = new TextField();
+        releaseField.setPromptText("YYYY-MM-DD");
+        TextField genreField = new TextField();
+        TextField labelField = new TextField();
+        Button saveButton = new Button("Save Album");
+        Label messageLabel = new Label();
+
+        saveButton.setOnAction(event -> {
+            try (Connection con = songRepository.openConnection()) {
+                int albumId = Integer.parseInt(idField.getText().trim());
+                editAlbum(con, albumId, titleField.getText().trim(), releaseField.getText().trim(),
+                        genreField.getText().trim(), labelField.getText().trim());
+                messageLabel.setText("Album " + albumId + " updated.");
+            } catch (IllegalArgumentException e) {
+                messageLabel.setText("Check the album ID (a number) and date (YYYY-MM-DD).");
+            } catch (SQLException e) {
+                messageLabel.setText("Not updated: " + e.getMessage());
+            }
+        });
+
+        GridPane fields = form(
+                new String[] {"Album ID", "Title", "Release date", "Genre", "Label"},
+                idField, titleField, releaseField, genreField, labelField);
+        return section("Edit Album", fields, saveButton, messageLabel);
+    }
+
+    private static VBox editArtistBox(SongRepository songRepository) {
+        TextField idField = new TextField();
+        TextField nameField = new TextField();
+        nameField.setPromptText("Optional: leave blank to keep the current name");
+        TextField stateField = new TextField();
+        TextField countryField = new TextField();
+        Button saveButton = new Button("Save Artist");
+        Label messageLabel = new Label();
+
+        saveButton.setOnAction(event -> {
+            try (Connection con = songRepository.openConnection()) {
+                int artistId = Integer.parseInt(idField.getText().trim());
+                String state = stateField.getText().trim();
+                editArtist(con, artistId, state.isEmpty() ? null : state, countryField.getText().trim());
+                String name = nameField.getText().trim();
+                if (!name.isEmpty()) {
+                    /* An artist is either a solo artist or a group, so rename whichever one this ID is */
+                    try {
+                        renameSoloArtist(con, artistId, name);
+                    } catch (SQLException e) {
+                        if (!e.getMessage().startsWith("No solo artist")) {
+                            throw e; // e.g. a group still lists this solo artist by its old name
+                        }
+                        renameGroup(con, artistId, name);
+                    }
+                }
+                messageLabel.setText("Artist " + artistId + " updated.");
+            } catch (NumberFormatException e) {
+                messageLabel.setText("Artist ID must be a number.");
+            } catch (SQLException e) {
+                messageLabel.setText("Not updated: " + e.getMessage());
+            }
+        });
+
+        GridPane fields = form(
+                new String[] {"Artist ID", "Name", "State/province", "Country"},
+                idField, nameField, stateField, countryField);
+        return section("Edit Artist", fields, saveButton, messageLabel);
+    }
+
+
+
+
+
     /**
      * Edits an existing song in the database.
      *
@@ -324,7 +442,7 @@ public class AdminPage {
     }
 
     
-    // builds a "table tab" is empty then gets passed the querys from StreamRepository
+    // builds a "table tab" is empty then gets passed the query from StreamRepository
     @SafeVarargs
     public static VBox reportTab(String description,
                                  Callable<List<RankRow>> query,
@@ -334,7 +452,7 @@ public class AdminPage {
         fillTable(table, query);
 
         VBox box = new VBox(10, new Label(description), table);
-        box.setPadding(new Insets(10));
+        box.setPadding(new Insets(4));
         return box;
     }
 
