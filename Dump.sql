@@ -23,6 +23,23 @@ USE `comp4410_music_db`;
 CREATE USER IF NOT EXISTS 'app'@'localhost' IDENTIFIED BY 'app';
 GRANT SELECT, INSERT, UPDATE, DELETE ON comp4410_music_db.* TO 'app'@'localhost';
 
+-- 
+-- Table structure for table `active_login`
+-- 
+
+DROP TABLE IF EXISTS `active_login`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE IF NOT EXISTS active_login (
+  login_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id    INT UNSIGNED NOT NULL,
+  login_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (login_id),
+  KEY Active_Login_User_idx (user_id),
+  CONSTRAINT Active_Login_Member FOREIGN KEY (user_id)
+    REFERENCES member (user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 --
 -- Table structure for table `administrator`
 --
@@ -490,4 +507,40 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-04 13:54:58
+-- 
+-- Trigger to handle multiple user logins
+-- 
+
+DROP TRIGGER IF EXISTS member_login_limit;
+DELIMITER $$
+CREATE TRIGGER member_login_limit
+BEFORE INSERT ON active_login
+FOR EACH ROW
+BEGIN
+  DECLARE max_logins INT;
+  DECLARE current_logins INT;
+
+  SELECT s.logins INTO max_logins
+  FROM member m
+  JOIN subscription s ON s.name = m.plan
+  WHERE m.user_id = NEW.user_id
+  FOR UPDATE;
+
+  IF max_logins IS NULL THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Only members can have an active login.';
+  END IF;
+
+  -- Sessions older than 12 hours count as "expired"
+  -- can't lock a member out forever if their app crashes
+  SELECT COUNT(*) INTO current_logins
+  FROM active_login
+  WHERE user_id = NEW.user_id
+    AND login_time > NOW() - INTERVAL 12 HOUR;
+
+  IF current_logins >= max_logins THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Login limit reached. Log out of another session first.';
+  END IF;
+END$$
+DELIMITER ;
