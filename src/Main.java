@@ -21,6 +21,8 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
+import java.sql.SQLException;
+
 /**
  * JavaFX entry point. Connects to a database and shows the pages from the gui package.
  */
@@ -64,6 +66,15 @@ public class Main extends Application {
 
         navigator.show(Navigator.LOGIN);
         primaryStage.show();
+
+        // this logs the user out on the "X" button click
+        primaryStage.setOnCloseRequest(event -> {
+            try {
+                userRepository.endLogin(session.getLoginId());
+            } catch (SQLException ignored) {
+                // the 12-hour expiry cleans it up
+            }
+        });
     }
 
     /**
@@ -87,7 +98,7 @@ public class Main extends Application {
                 pageScene(PlaylistsPage.create(playlistRepository, streamRepository, navigator, session, hostServices), navigator, session));
         navigator.register(Navigator.ADMIN,
                 pageScene(AdminPage.createAdminPage(streamRepository, songRepository, userRepository, navigator), navigator, session));
-        navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator, session), navigator, session));
+        navigator.register(Navigator.LOGOUT, pageScene(LogoutPage.create(navigator, session, userRepository), navigator, session));
     }
 
     /**
