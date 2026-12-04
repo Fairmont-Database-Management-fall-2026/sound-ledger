@@ -71,6 +71,7 @@ public class AdminPage {
     private static TabPane buildTabPane(StreamRepository streamRepository, SongRepository songRepository, UserRepository userRepository, Navigator navigator) {
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        /* Tab data loads here, once at startup; restart the app to see new rows */
         tabs.getTabs().addAll(buildTabs(streamRepository, songRepository, userRepository, navigator));
         return tabs;
     }

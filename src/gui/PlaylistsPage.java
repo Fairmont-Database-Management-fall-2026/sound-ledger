@@ -124,6 +124,7 @@ public class PlaylistsPage {
                     createError.setText("Playlist name can't be blank.");
                     return;
                 }
+                /* Matches the playlist.name column, varchar(45) in Dump.sql */
                 if (name.length() > 45) {
                     createError.setText("Playlist name must be 45 characters or fewer.");
                     return;

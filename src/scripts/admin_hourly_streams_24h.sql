@@ -1,4 +1,5 @@
 
+-- Streams per hour and song over the last 24 hours. No bind parameters.
 SELECT DATE_FORMAT(st.time, '%H:00') AS hour, s.title, COUNT(*) AS plays
 FROM stream st
     JOIN song s ON s.song_id = st.song_id

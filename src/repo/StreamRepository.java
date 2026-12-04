@@ -38,6 +38,7 @@ public class StreamRepository {
     public void recordStream(int userId, int songId) throws SQLException {
         Connection con = database.getConnection();
         try {
+            /* The stream row and the total update commit together, or neither does */
             con.setAutoCommit(false);
             try {
                 insertStreamRow(con, userId, songId);

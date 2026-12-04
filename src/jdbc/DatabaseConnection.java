@@ -105,6 +105,7 @@ public class DatabaseConnection {
         /* Read the database name from the environment */
         String name = require(prefix + "DB_NAME");
 
+        /* connectTimeout makes an unreachable host fail after 5 seconds */
         return "jdbc:mysql://" + host + ":" + port + "/" + name
                 + "?allowMultiQueries=true&useLegacyDatetimeCode=false&serverTimezone=America/New_York&connectTimeout=5000";
     }

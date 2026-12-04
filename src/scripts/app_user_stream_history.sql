@@ -1,3 +1,5 @@
+-- One user's streams, newest first. Bind user_id.
+-- position_sec is seconds since the stream started, or -1 once that exceeds the song length.
 SELECT DATE_FORMAT(st.time, '%Y-%m-%d %H:%i:%s') AS played_at,
        s.title,
        GROUP_CONCAT(DISTINCT IFNULL(sa.name, g.name) SEPARATOR ', ') AS artist,

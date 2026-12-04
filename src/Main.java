@@ -62,6 +62,7 @@ public class Main extends Application {
                 new Scene(LoginPage.create(userRepository, navigator, session), 350, 300));
         navigator.register(Navigator.CREATE_USER,
                 new Scene(CreateUserPage.create(userRepository, navigator, false), 360, 620));
+        /* Pages are built now, before login; they read Session only when used */
         registerPages(navigator, session, songRepository, streamRepository, playlistRepository, userRepository, getHostServices());
 
         navigator.show(Navigator.LOGIN);

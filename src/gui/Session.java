@@ -9,7 +9,8 @@ public class Session {
     private User currentUser;
     private Integer loginId;
 
-    public void start(User user, Integer loginId) {   // was start(User user)
+    /* loginId is the active_login row to close on logout; null for admins */
+    public void start(User user, Integer loginId) {
         currentUser = user;
         this.loginId = loginId;
     }
