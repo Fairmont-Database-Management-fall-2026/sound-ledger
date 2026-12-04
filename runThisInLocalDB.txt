@@ -1,0 +1,54 @@
+-- This adds functionality for login trigger
+-- the trigger itself, and the blocking of too many users
+-- type your database name beside USE
+
+USE (Your DB name goes here);
+
+CREATE TABLE IF NOT EXISTS active_login (
+  login_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id    INT UNSIGNED NOT NULL,
+  login_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (login_id),
+  KEY Active_Login_User_idx (user_id),
+  CONSTRAINT Active_Login_Member FOREIGN KEY (user_id)
+    REFERENCES member (user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+DROP TRIGGER IF EXISTS member_login_limit;
+
+DELIMITER $$
+
+
+CREATE TRIGGER member_login_limit
+BEFORE INSERT ON active_login
+FOR EACH ROW
+BEGIN
+  DECLARE max_logins INT;
+  DECLARE current_logins INT;
+
+
+  SELECT s.logins INTO max_logins
+  FROM member m
+  JOIN subscription s ON s.name = m.plan
+  WHERE m.user_id = NEW.user_id
+  FOR UPDATE;
+
+  IF max_logins IS NULL THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Only members can have an active login.';
+  END IF;
+
+  -- Sessions older than 12 hours count as "expired"
+  -- can't lock a member out forever if their app crashes
+  SELECT COUNT(*) INTO current_logins
+  FROM active_login
+  WHERE user_id = NEW.user_id
+    AND login_time > NOW() - INTERVAL 12 HOUR;
+
+  IF current_logins >= max_logins THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Login limit reached. Log out of another session first.';
+  END IF;
+END$$
+
+DELIMITER ;

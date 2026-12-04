@@ -28,6 +28,9 @@ public class UserInfoPage {
         Label userInfoLabel = PageLayout.heading("User Information", 16);
 
         TableView<RankRow> historyTable = buildHistoryTable();
+        TableView<RankRow> topArtistsTable = buildTopArtistsTable();
+
+
 
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
@@ -36,12 +39,13 @@ public class UserInfoPage {
         ProfileTab profileTab = new ProfileTab(userRepository, session);
         tabs.getTabs().add(new Tab("Profile", profileTab.getRoot()));
         tabs.getTabs().add(new Tab("History", tabContent("Your streams, newest first", historyTable)));
-
+        tabs.getTabs().add(new Tab("Top Artists", tabContent("The artists you listen to most", topArtistsTable)));
 
         // Reloads on every visit so newly played streams and the current profile appear.
         // Navigator keeps one action per page, so both reloads share this one.
         navigator.onShow(Navigator.USER_INFO, () -> {
             loadHistory(historyTable, streamRepository, session);
+            loadTopArtists(topArtistsTable, streamRepository, session);
             profileTab.load();
         });
 
@@ -83,6 +87,28 @@ public class UserInfoPage {
         table.getColumns().add(AdminPage.col("Song Title", "title", 220));
         table.getColumns().add(AdminPage.col("Artist", "artist", 200));
         return table;
+    }
+
+    private static TableView<RankRow> buildTopArtistsTable() {
+        TableView<RankRow> table = new TableView<>();
+        table.getColumns().add(AdminPage.col("Rank", "rank", 60));
+        table.getColumns().add(AdminPage.col("Artist", "artist", 250));
+        table.getColumns().add(AdminPage.col("Streams", "streams", 90));
+        return table;
+    }
+
+    private static void loadTopArtists(TableView<RankRow> table, StreamRepository streamRepository, Session session) {
+        Integer userId = session.getUserId();
+        if (userId == null) {
+            table.getItems().clear();
+            return;
+        }
+        try {
+            table.setItems(FXCollections.observableArrayList(streamRepository.getMemberTopArtists(userId)));
+        } catch (SQLException e) {
+            table.getItems().clear();
+            table.setPlaceholder(new Label("Could not load top artists: " + e.getMessage()));
+        }
     }
 
 

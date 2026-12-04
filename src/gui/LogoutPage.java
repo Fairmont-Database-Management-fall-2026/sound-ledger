@@ -6,17 +6,21 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
+import repo.UserRepository;
+
+import java.sql.SQLException;
 
 public class LogoutPage {
 
     /**
      * Builds the logout page. Opening the page clears the logged-in user.
      *
-     * @param navigator used to switch to the login page
-     * @param session the login state to clear on logout
+     * @param navigator      used to switch to the login page
+     * @param session        the login state to clear on logout
+     * @param userRepository
      * @return the logout page
      */
-    public static VBox create(Navigator navigator, Session session) {
+    public static VBox create(Navigator navigator, Session session, UserRepository userRepository) {
         /* Create the layout for the logout page */
         VBox logoutPage = PageLayout.page("lightyellow");
 
@@ -38,8 +42,13 @@ public class LogoutPage {
             confirm.showAndWait()
                     .filter(ButtonType.YES::equals)
                     .ifPresent(choice -> {
-                        session.end();                     // clear the logged-in user
-                        navigator.show(Navigator.LOGIN);   // go back to the login page
+                        try {
+                            userRepository.endLogin(session.getLoginId());
+                        } catch (SQLException e) {
+                            // still log out locally; the 12-hour expiry cleans the row up
+                        }
+                        session.end();
+                        navigator.show(Navigator.LOGIN);
                     });
         });
 

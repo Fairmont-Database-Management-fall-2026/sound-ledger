@@ -7,23 +7,19 @@ import obj.User;
  */
 public class Session {
     private User currentUser;
+    private Integer loginId;
 
-    /**
-     * Records the user who just logged in.
-     *
-     * @param user the logged-in user
-     */
-    public void start(User user) {
+    public void start(User user, Integer loginId) {   // was start(User user)
         currentUser = user;
+        this.loginId = loginId;
     }
 
-    /**
-     * Clears the logged-in user.
-     */
     public void end() {
         currentUser = null;
+        loginId = null;
     }
 
+    public Integer getLoginId() { return loginId; }
     /**
      * Returns the logged-in user's ID.
      *

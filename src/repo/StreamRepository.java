@@ -19,7 +19,7 @@ public class StreamRepository {
     private static final String MEMBERS_STREAM_BY_SONG = SqlScripts.load("admin_members_by_song.sql");
     private static final String MEMBERS_24H_STREAM = SqlScripts.load("admin_hourly_streams_24h.sql");
     private static final String USER_STREAM_HISTORY = SqlScripts.load("app_user_stream_history.sql");
-
+    private static final String MEMBER_TOP_ARTISTS = SqlScripts.load("member_top_artists.sql");
 
     private final DatabaseConnection database;
 
@@ -27,8 +27,6 @@ public class StreamRepository {
         this.database = database;
     }
 
-    // when a user plays a song call this pretty please.
-    // logs the stream and adds to the songs running total.         
     /**
      * Records a stream for a user and updates the song's total streams.
      *
@@ -125,6 +123,24 @@ public class StreamRepository {
         }
         return rows;
     }
+
+    public List<RankRow> getMemberTopArtists(int userId) throws SQLException {
+        List<RankRow> rows = new ArrayList<>();
+        try (Connection con = database.getConnection();
+             PreparedStatement ps = con.prepareStatement(MEMBER_TOP_ARTISTS)) {
+            ps.setInt(1, userId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new RankRow(rows.size() + 1,
+                            null,
+                            rs.getString("artist"),
+                            rs.getLong("streams")));
+                }
+            }
+        }
+        return rows;
+    }
+
     // returns the users streaming history.
     public List<RankRow> getStreamHistory(int userId) throws SQLException {
         List<RankRow> rows = new ArrayList<>();

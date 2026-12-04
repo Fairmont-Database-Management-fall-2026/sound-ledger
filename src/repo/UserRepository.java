@@ -32,6 +32,8 @@ public class UserRepository {
     private static final String UPDATE_PLAN_SQL = SqlScripts.load("app_member_plan_update.sql");
     private static final String SELECT_PLANS_SQL = SqlScripts.load("app_subscription_plans.sql");
     private static final String ADMIN_REMOVE_USER_SQL = SqlScripts.load("admin_user_remove.sql");
+    private static final String LOGIN_INSERT_SQL = SqlScripts.load("app_login_insert.sql");
+    private static final String LOGOUT_DELETE_SQL = SqlScripts.load("app_logout_delete.sql");
 
 
     private final DatabaseConnection database;
@@ -278,6 +280,32 @@ public class UserRepository {
         }
     }
 
+    public void endLogin(Integer loginId) throws SQLException {
+        if (loginId == null || database.isOffline()) {
+            return;
+        }
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(LOGOUT_DELETE_SQL)) {
+            statement.setInt(1, loginId);
+            statement.executeUpdate();
+        }
+    }
+
+
+    public Integer startLogin(int userId) throws SQLException {
+        if (database.isOffline()) {
+            return null;
+        }
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement = connection.prepareStatement(LOGIN_INSERT_SQL, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setInt(1, userId);
+            statement.executeUpdate();
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                keys.next();
+                return keys.getInt(1);
+            }
+        }
+    }
 
 
 

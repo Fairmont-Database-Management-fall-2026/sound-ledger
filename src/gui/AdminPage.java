@@ -451,7 +451,10 @@ public class AdminPage {
         table.getColumns().addAll(columns);
         fillTable(table, query);
 
-        VBox box = new VBox(10, new Label(description), table);
+        Button refreshButton = new Button("Refresh");
+        refreshButton.setOnAction(event -> fillTable(table, query));
+
+        VBox box = new VBox(10, new HBox(10, new Label(description), refreshButton), table);
         box.setPadding(new Insets(4));
         return box;
     }

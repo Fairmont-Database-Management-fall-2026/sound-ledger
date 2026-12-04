@@ -9,6 +9,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import obj.User;
 import repo.UserRepository;
+import java.sql.SQLException;
 
 public class LoginPage {
 
@@ -107,9 +108,21 @@ public class LoginPage {
         if (user == null) {
             messageLabel.setText("Incorrect username or password.");
         } else {
-            session.start(user);
-            navigateByRole(user, navigator);
+        Integer loginId = null;
+        if (!user.isAdmin()) {
+            try {
+                loginId = userRepository.startLogin(user.getId());
+            } catch (SQLException e) {
+                // 45000 is the error the member_login_limit trigger raises
+                messageLabel.setText("45000".equals(e.getSQLState())
+                        ? e.getMessage()
+                        : "Couldn't start the session: " + e.getMessage());
+                return;
+            }
         }
+        session.start(user, loginId);
+        navigateByRole(user, navigator);
+    }
     }
 
     /**
