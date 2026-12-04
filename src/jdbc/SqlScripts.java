@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
  */
 public final class SqlScripts {
 
+    /* Static helper only; use load */
     private SqlScripts() {
     }
 

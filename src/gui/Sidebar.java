@@ -11,6 +11,7 @@ import javafx.scene.layout.VBox;
  */
 public final class Sidebar {
 
+    /* Static helper only; use wrap */
     private Sidebar() {
     }
 

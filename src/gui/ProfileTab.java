@@ -40,6 +40,7 @@ public class ProfileTab {
     private final PasswordField confirmPasswordField = new PasswordField();
     private final Label passwordMessage = new Label();
 
+    /* Builds the profile tab for the signed-in user */
     public ProfileTab(UserRepository userRepository, Session session) {
         this.userRepository = userRepository;
         this.session = session;
@@ -231,6 +232,7 @@ public class ProfileTab {
         }
     }
 
+    /* Empties the three password fields */
     private void clearPasswords() {
         currentPasswordField.clear();
         newPasswordField.clear();

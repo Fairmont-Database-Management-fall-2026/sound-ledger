@@ -12,6 +12,7 @@ import repo.UserRepository;
 import java.sql.SQLException;
 
 
+/** User info page with the streaming history and profile tabs. */
 public class UserInfoPage {
 
     /**

@@ -10,6 +10,7 @@ import repo.UserRepository;
 
 import java.sql.SQLException;
 
+/** Logout page that clears the session and returns to login. */
 public class LogoutPage {
 
     /**

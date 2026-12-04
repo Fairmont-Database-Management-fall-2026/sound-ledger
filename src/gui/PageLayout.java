@@ -68,10 +68,14 @@ final class PageLayout {
             {
                 link.setOnAction(event -> {
                     Song song = getTableRow().getItem();
-                    int userId = session.getUserId();
-                    try {
-                        streamRepository.recordStream(userId, song.getSongId());
-                    } catch (SQLException e) {}
+                    Integer userId = session.getUserId();
+                    if (userId != null) {
+                        try {
+                            streamRepository.recordStream(userId, song.getSongId());
+                        } catch (SQLException e) {
+                            /* The link still opens if the stream cannot be recorded */
+                        }
+                    }
                     hostServices.showDocument(getItem());
                 });
             }

@@ -26,6 +26,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Playlists page showing the signed-in member's playlists, one page at a time. */
 public class PlaylistsPage {
 
     /**

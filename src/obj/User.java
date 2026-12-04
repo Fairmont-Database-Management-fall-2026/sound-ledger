@@ -4,7 +4,7 @@ package obj;
  * A user account returned by a successful login.
  */
 public class User {
-    public static int id;
+    private final int id;
     private final boolean admin;
 
     /**

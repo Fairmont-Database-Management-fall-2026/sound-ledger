@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Runs stream queries: recording plays, streaming history, and admin rankings. */
 public class StreamRepository {
 
     private static final String INSERT_STREAM = SqlScripts.load("app_stream_insert.sql");

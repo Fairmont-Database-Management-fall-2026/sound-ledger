@@ -44,18 +44,22 @@ public class Playlist {
         this.songs = songs != null ? songs : new ArrayList<>();
     }
 
+    /** Returns the playlist name. */
     public String getName() {
         return name;
     }
 
+    /** Returns the playlist ID. */
     public int getId() {
         return id;
     }
 
+    /** Returns the ID of the user who created the playlist. */
     public int getCreatorId() {
         return creatorId;
     }
 
+    /** Returns when the playlist was created. */
     public String getDateCreated() {
         return dateCreated;
     }

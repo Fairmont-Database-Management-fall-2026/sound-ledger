@@ -25,13 +25,13 @@ import javafx.stage.Stage;
 import java.sql.SQLException;
 import obj.Playlist;
 import obj.Song;
-import obj.User;
 import repo.PlaylistRepository;
 import repo.SongRepository;
 import repo.StreamRepository;
 
 import java.util.List;
 
+/** Browse Collection page for searching songs and streaming them. */
 public class BrowsePage {
 
     /**
@@ -86,11 +86,15 @@ public class BrowsePage {
             private final Button button = new Button("Lists");
             {
                 button.setOnAction(event -> {
+                    Integer userId = session.getUserId();
+                    if (userId == null) {
+                        return;
+                    }
                     Stage stage = new Stage();
                     stage.setTitle("Playlists");
                     MenuButton menu = new MenuButton("Playlists");
                     try {
-                        for (Playlist playlist : PlaylistRepository.getPlaylistPage(User.id, 0, Integer.MAX_VALUE)) {
+                        for (Playlist playlist : PlaylistRepository.getPlaylistPage(userId, 0, Integer.MAX_VALUE)) {
                             CheckBox box = new CheckBox(playlist.getName());
                             CustomMenuItem item = new CustomMenuItem(box, false);
                             menu.getItems().add(item);
@@ -98,7 +102,7 @@ public class BrowsePage {
                                 if (playlist.getSongs().get(i).getSongId() == ((Song)getTableRow().getItem()).getSongId())
                                     box.setSelected(true);
                             box.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
-                                PlaylistRepository.changePlaylist(User.id, playlist.getId(), ((Song)getTableRow().getItem()).getSongId(), isSelected);
+                                PlaylistRepository.changePlaylist(userId, playlist.getId(), ((Song)getTableRow().getItem()).getSongId(), isSelected);
                             });
                         }
                     } catch (SQLException e) {}

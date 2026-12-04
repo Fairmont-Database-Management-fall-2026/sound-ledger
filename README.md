@@ -4,11 +4,11 @@ A MySQL database and Java GUI for a mock online music streaming service. The sys
 
 ## Team
 
-- **Seth Audia:** Built the first JavaFX login page and later moved it into `LoginPage`; added the logout page; created `AdminPage`, `RankRow`, and `StreamRepository` with the top-songs and top-artists reports; built the User Info tabs (favorite artists, and streaming history with timestamps); and fixed the hourly-trend and members-who-streamed admin queries.
-- **Kensington McGill:** Uploaded and updated the database dump (`Dump.sql`); wrote the first database-backed playlists query (a member's playlists and their songs); and changed login to record the logged-in user's ID.
-- **Sarah Reneau:** Added scene switching with the navigation dropdown and the first Browse, User Info, Playlists, Admin, and Logout page layouts; created the `Song`, `Playlist`, and `Stream` classes; added award browsing to song search; and wrote the first versions of the members-who-streamed and hourly-trend admin queries.
-- **Landen Riley:** Set up the Maven build and `.env` configuration; wrote the JDBC connection layer (AWS RDS, local database, offline mode); connected login and song browsing to MySQL; reorganized the code into `gui`, `obj`, `repo`, and `jdbc` packages with `Navigator` and separate page classes; moved the SQL into `src/scripts`; added user sessions and account creation; and wrote the README and `SCHEMA_MAP.md`.
--Honorary Group Sacrifice:  Ian crying in the corner 
+- **Seth Audia:** Built the first JavaFX login page and later moved it into `LoginPage`; added the logout page; created `AdminPage`, `RankRow`, and `StreamRepository` with the top-songs and top-artists reports; built the User Info tabs (favorite artists, and streaming history with timestamps); and fixed the hourly-trend and members-who-streamed admin queries. Later added member profile editing (`ProfileTab`) and made new accounts members.
+- **Kensington McGill:** Uploaded and updated the database dump (`Dump.sql`); wrote the first database-backed playlists query (a member's playlists and their songs); and changed login to record the logged-in user's ID. Later added playlist deletion with cascading deletes, adding and removing songs from playlists, the mock streaming updates, and a fix for login/logout warnings.
+- **Sarah Reneau:** Added scene switching with the navigation dropdown and the first Browse, User Info, Playlists, Admin, and Logout page layouts; created the `Song`, `Playlist`, and `Stream` classes; added award browsing to song search; and wrote the first versions of the members-who-streamed and hourly-trend admin queries. Later added admin add/remove actions for members, songs, and albums.
+- **Landen Riley:** Set up the Maven build and `.env` configuration; wrote the JDBC connection layer (AWS RDS, local database, offline mode); connected login and song browsing to MySQL; reorganized the code into `gui`, `obj`, `repo`, and `jdbc` packages with `Navigator` and separate page classes; moved the SQL into `src/scripts`; added user sessions and account creation; wrote the README and `SCHEMA_MAP.md`; moved navigation into a `Sidebar` and reworked the Browse and admin layouts; made song hyperlinks open in the browser and record the stream; added playlist creation; and wired admin song creation, with its artist and writer links, into one transaction.
+- **Honorary Group Sacrifice:** Ian crying in the corner
 
 ## Project Assignment
 
@@ -147,12 +147,12 @@ The app checks the connection before opening. If it fails, an error appears and 
   1. The `comp4410-music-db` instance status is **Available** (not Stopped).
   2. **Publicly accessible** is set to **Yes**.
   3. The instance's **security group** has an inbound rule allowing **MySQL/Aurora (TCP 3306)** from the team's IPs (or `0.0.0.0/0` for the demo).
-  4. If all of the above look right, run `scripts/fix-rds-internet-access.sh` in AWS CloudShell to repair the VPC's internet-gateway routing.
+  4. If all of the above look right, run `fix-rds-internet-access.sh` in AWS CloudShell to repair the VPC's internet-gateway routing. The script is not in the repo; ask Landen for it.
 - **JavaFX/`Main` won't launch** — use `mvn javafx:run` (not `java Main`); the Maven plugin wires up the JavaFX modules for you.
 
 ## Project Status
 
-Status as of October 26, 2026. Phase I and Phase II design work has been completed and documented. Phase III implementation and demonstrations remain.
+Status as of December 4, 2026. Phase I and Phase II design work has been completed and documented. Phase III implementation and demonstrations remain.
 
 ### Completed
 
@@ -167,22 +167,34 @@ Status as of October 26, 2026. Phase I and Phase II design work has been complet
 - Build the Java GUI and connect it to MySQL. The interface should support member and administrator workflows.
 - Implement and test the required queries:
   - [ ] Member: browse songs by artist, album, genre, release-date range, and keywords, with filters for award-winning songs and songs not previously streamed; show each song's Spotify or Apple Music link.
-    - Partial: the GUI searches one field at a time (Title, Artist, Genre, or Release Date). Album, date range, keyword, award, and not-streamed filters are not implemented.
-  - [ ] Member: view streaming history with timestamps.
-    - Not started: the history table is backed by an in-memory list that is never loaded from the database.
-  - [ ] Member: view playlists and the songs in each playlist.
-    - Partial: the page shows hardcoded mock playlists, not the signed-in member's playlists from the database.
+    - Partial: the GUI searches one field and one category at a time (Title, Artist, Genre, or Release Date). There is no album or release-date range input, and keyword search is not a separate filter. Award-only and not-streamed checkboxes are wired. Hyperlinks open in the browser.
+  - [x] Member: view streaming history with timestamps.
+    - Done: the User Info page loads the signed-in member's history from the database.
+  - [x] Member: view playlists and the songs in each playlist.
+    - Done: the Playlists page loads the signed-in member's playlists from the database, five per page.
   - [ ] Member: view the artists the member listens to most frequently.
-    - Partial: the page counts artists from the in-memory history list and does not sort them or read from the database.
-  - [x] Administrator: view the members who have streamed a particular song (`src/scripts/admin_members_by_song.sql`; bind `song_id`).
-  - [x] Administrator: view the hourly streaming trend for the last 24 hours (`src/scripts/admin_hourly_streams_24h.sql`; bind `start_time`).
+    - Not started: `src/scripts/member_top_artists.sql` exists, but no Java code loads it and the GUI does not show it.
+  - [x] Administrator: view the members who have streamed a particular song (`src/scripts/admin_members_by_song.sql`). The title filter matches a fragment, not one chosen song.
+  - [x] Administrator: view the hourly streaming trend for the last 24 hours (`src/scripts/admin_hourly_streams_24h.sql`). The tab is empty unless streams exist in the last 24 hours.
   - [x] Administrator: view the top ten songs by streams in the last month (`StreamRepository.getTopSongsLastMonth`, Admin Panel tab).
   - [x] Administrator: view the most popular artists ranked by streams (`StreamRepository.getTopArtists`, Admin Panel tab).
 - Implement and test the required transactions: mock song streaming with timestamp recording; create/delete playlists and add/remove songs; update a member profile; add/remove members; and add/remove or edit songs, albums, and artists as an administrator.
+- Transactions wired to the database so far: stream recording (on hyperlink click), playlist creation, and admin song creation.
 - Complete the query demonstration by **November 6, 2026**, and demonstrate the finished system on **December 4, 2026**.
 - Prepare the final report with the purpose, assumptions, ER and schema diagrams, GUI screenshots, trigger explanations, limitations, and possible improvements. Submit the zipped source folder through Blackboard.
 
 Implementation task owners and progress should be updated here as the team assigns and completes the work.
+
+## Project Layout
+
+- `src/Main.java`: starts the app, builds the pages, and shows the login page.
+- `src/gui/`: JavaFX pages (`LoginPage`, `BrowsePage`, `UserInfoPage`, `PlaylistsPage`, `AdminPage`, `ProfileTab`, `CreateUserPage`) plus `Navigator`, `Sidebar`, `PageLayout`, and `Session`.
+- `src/jdbc/`: `DatabaseConnection` (reads `.env` and picks AWS or local), `SqlScripts` (loads SQL files), and `TestConnection`.
+- `src/repo/`: repositories that run the queries (`SongRepository`, `UserRepository`, `StreamRepository`, `PlaylistRepository`).
+- `src/obj/`: data classes (`Song`, `Playlist`, `User`, `Profile`, `Stream`, `RankRow`).
+- `src/scripts/`: every SQL statement, loaded from the classpath as `scripts/<name>.sql`.
+- `Dump.sql`: database schema and sample data. `SCHEMA_MAP.md`: table layout notes.
+- `class examples/`: course examples and reference PDFs.
 
 ## Project Requirements
 

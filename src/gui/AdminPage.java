@@ -33,6 +33,7 @@ import java.sql.Time;
 import java.util.List;
 import java.util.concurrent.Callable;
 
+/** Builds the admin page: report tabs plus song, album, and member management. */
 public class AdminPage {
     /* Builds the tabs for the admin page */
     private static List<Tab> buildTabs(StreamRepository streamRepository, SongRepository songRepository, UserRepository userRepository, Navigator navigator) {
@@ -149,6 +150,7 @@ public class AdminPage {
         box.setPadding(new Insets(10));
         return box;
     }
+    /* Creates the hourly streaming trend tab for the admin page */
     private static VBox hourlyStreamsTab(StreamRepository streamRepository) {
         return reportTab(
                 "Hourly streaming trend (last 24 hours)",
@@ -157,6 +159,7 @@ public class AdminPage {
                 col("Song Title", "title", 220),
                 col("Streams", "streams", 90));
     }
+    /* Creates the add/remove song tab for the admin page */
     private static ScrollPane addRemoveSongTab(SongRepository songRepository) {
         return tabContent(
             new Label("Add or remove songs from the database"),
@@ -164,12 +167,14 @@ public class AdminPage {
             addSongBox(songRepository));
     }
 
+    /* Creates the add/remove album tab for the admin page */
     private static ScrollPane addRemoveAlbumTab(SongRepository songRepository) {
         return tabContent(
             new Label("Add or remove albums from the database"),
             removeAlbumBox(songRepository),
             addAlbumBox(songRepository));
     }
+    /* Creates the add/remove member tab for the admin page */
     private static ScrollPane addRemoveMemberTab(UserRepository userRepository, Navigator navigator) {
         TextField userIdField = new TextField();
         userIdField.setPromptText("User ID");
@@ -473,6 +478,7 @@ public class AdminPage {
         }
     }
 
+    /* Builds the form that removes a song by ID */
     public static VBox removeSongBox(SongRepository songRepository) {
         TextField songIdRemoveField = new TextField();
         songIdRemoveField.setPromptText("Enter the song ID to remove");
@@ -500,6 +506,7 @@ public class AdminPage {
         return section("Remove Song", songIdRemoveField, removeSongButton, messageLabel);
     }
 
+    /* Builds the form that adds a song and links it to its artist and writer */
     public static VBox addSongBox(SongRepository songRepository) {
         TextField titleField = new TextField();
         titleField.setPromptText("Song title");
@@ -633,6 +640,7 @@ public class AdminPage {
         return null;
     }
 
+    /* Builds the form that removes an album by ID */
     public static VBox removeAlbumBox(SongRepository songRepository) {
         TextField albumIdField = new TextField();
         albumIdField.setPromptText("Album ID");
@@ -660,6 +668,7 @@ public class AdminPage {
         return section("Remove Album", albumIdField, removeAlbumButton, messageLabel);
     }
 
+    /* Builds the form that adds an album */
     public static VBox addAlbumBox(SongRepository songRepository) {
         TextField titleField = new TextField();
         titleField.setPromptText("Title");

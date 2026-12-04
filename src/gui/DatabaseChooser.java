@@ -8,6 +8,7 @@ import javafx.scene.control.ButtonType;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/** Startup dialog that picks and tests the database connection. */
 public class DatabaseChooser {
 
     /**

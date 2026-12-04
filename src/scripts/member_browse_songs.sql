@@ -16,6 +16,7 @@ WHERE (? IS NULL OR IFNULL(sa.name, g.name) = ?)
   AND (? IS NULL OR s.genre = ?)
   AND (? IS NULL OR s.release >= ?)
   AND (? IS NULL OR s.release <= ?)
+  -- EXISTS keeps each song once; a join on award would repeat it per award.
   AND (? = 0 OR EXISTS (SELECT 1 FROM award aw WHERE aw.song_id = s.song_id))
   AND (? IS NULL OR NOT EXISTS (SELECT 1 FROM stream st
                                 WHERE st.song_id = s.song_id AND st.user_id = ?))

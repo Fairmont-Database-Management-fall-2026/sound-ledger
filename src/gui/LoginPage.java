@@ -11,6 +11,7 @@ import obj.User;
 import repo.UserRepository;
 import java.sql.SQLException;
 
+/** Login page that checks credentials and opens the admin or browse page. */
 public class LoginPage {
 
     /**

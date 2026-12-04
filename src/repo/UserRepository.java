@@ -91,6 +91,7 @@ public class UserRepository {
         }
     }
 
+    /** Saves a new member account; returns false if the username is already taken. */
     public boolean createUser(String name, String email, String address, Long phone,
                               String username, String password) throws SQLException {
         try (Connection connection = database.getConnection()) {
@@ -154,6 +155,7 @@ public class UserRepository {
         }
     }
 
+    /** Loads a user's profile; offline mode returns fixed sample data. */
     public Profile getProfile(int userId) throws SQLException {
         if (database.isOffline()) {
             return userId == 1
@@ -181,6 +183,7 @@ public class UserRepository {
         }
     }
 
+    /** Returns the subscription plan names for the plan dropdown. */
     public List<String> getPlans() throws SQLException {
         List<String> plans = new ArrayList<>();
         if (database.isOffline()) {
@@ -197,6 +200,7 @@ public class UserRepository {
         }
         return plans;
     }
+    /** Updates a user's profile and plan. */
     public boolean updateProfile(int userId, String name, String email, String address, Long phone,
                                  String username, String plan) throws SQLException {
         requireOnline();
@@ -240,6 +244,7 @@ public class UserRepository {
         }
     }
 
+    /** Changes the password only when the current password matches. */
     public boolean changePassword(int userId, String currentPassword, String newPassword) throws SQLException {
         requireOnline();
         try (Connection connection = database.getConnection();
@@ -251,6 +256,7 @@ public class UserRepository {
         }
     }
 
+    /* True if another account already uses this username */
     private static boolean usernameTakenByOther(Connection connection, String username, int userId)
             throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(USERNAME_TAKEN_BY_OTHER_SQL)) {
@@ -263,12 +269,14 @@ public class UserRepository {
         }
     }
 
+    /* Throws in offline mode, where profile changes are not saved */
     private void requireOnline() throws SQLException {
         if (database.isOffline()) {
             throw new SQLException("Profile changes need a database connection (offline mode).");
         }
     }
 
+    /** Deletes a user; throws if no user has that ID. */
     public void adminRemoveUser(int userId) throws SQLException {
         requireOnline();
         try (Connection connection = database.getConnection();

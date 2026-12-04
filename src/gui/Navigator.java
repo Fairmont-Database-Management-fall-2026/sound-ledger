@@ -54,11 +54,13 @@ public class Navigator {
     private final Map<String, Runnable> onShowActions = new HashMap<>();
     private final List<Runnable> afterAnyShowActions = new ArrayList<>();
 
+    /* Creates a navigator that switches scenes on the given stage */
     public Navigator(Stage stage, Session session) {
         this.stage = stage;
         this.session = session;
     }
 
+    /* Stores a scene under its page name */
     public void register(String page, Scene scene) {
         scenes.put(page, scene);
     }
@@ -73,6 +75,7 @@ public class Navigator {
         onShowActions.put(page, action);
     }
 
+    /* Switches to a page and runs its refresh actions; non-admins cannot open Admin */
     public void show(String page) {
         if (ADMIN.equals(page) && !session.isAdmin()) {
             return;

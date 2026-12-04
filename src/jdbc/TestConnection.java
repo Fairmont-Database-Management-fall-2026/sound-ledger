@@ -8,6 +8,7 @@ import java.sql.SQLException;
  * <p>
  * Run with {@code mvn compile exec:java}.
  */
+/** Manual check that the database connection works; prints server details. */
 public class TestConnection {
 
     /**

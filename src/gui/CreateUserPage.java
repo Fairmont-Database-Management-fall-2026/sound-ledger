@@ -9,6 +9,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import repo.UserRepository;
 
+/** Page for creating a member account. */
 public class CreateUserPage {
 
     /**
